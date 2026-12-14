@@ -1,0 +1,72 @@
+# public/docker-compose.yml
+# Deploy independently: cd public && docker compose up -d
+# Bump IMAGE_TAG in .env when this mode has a new release.
+
+x-image: &image api-para:${IMAGE_TAG}
+
+x-host-db: &host-db
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
+services:
+  api-public:
+    image: *image
+    container_name: api-public
+    <<: *host-db
+    command: >
+      gunicorn config.wsgi:application
+      -w 2 -k gthread --threads 4
+      --timeout 120 --keep-alive 5 --graceful-timeout 30
+      -b 0.0.0.0:8000
+    environment:
+      - DJANGO_SETTINGS_MODULE=config.settings.public
+    env_file:
+      - .env
+    ports:
+      - "8007:8000"
+    volumes:
+      - ./logs:/app/shrz
+    networks:
+      - app-shared-network
+    restart: always
+    cpus: 0.8
+    mem_limit: 768m
+
+  worker-public:
+    image: *image
+    container_name: worker-public
+    <<: *host-db
+    command: celery -A config worker -Q public_login --pool=gevent --concurrency=15 --loglevel=info
+    environment:
+      - DJANGO_SETTINGS_MODULE=config.settings.public
+    env_file:
+      - .env
+    volumes:
+      - ./logs:/app/shrz
+    networks:
+      - app-shared-network
+    restart: always
+    cpus: 0.4
+    mem_limit: 512m
+
+  worker-public-excel:
+    image: *image
+    container_name: worker-public-excel
+    <<: *host-db
+    # CPU-heavy (openpyxl/pandas) - real processes, low concurrency, not gevent.
+    command: celery -A config worker -Q public_excel --pool=prefork --concurrency=2 --loglevel=info
+    environment:
+      - DJANGO_SETTINGS_MODULE=config.settings.public
+    env_file:
+      - .env
+    volumes:
+      - ./logs:/app/shrz
+    networks:
+      - app-shared-network
+    restart: always
+    cpus: 0.8
+    mem_limit: 768m
+
+networks:
+  app-shared-network:
+    external: true

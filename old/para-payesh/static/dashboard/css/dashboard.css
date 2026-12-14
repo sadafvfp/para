@@ -1,0 +1,58 @@
+body {
+    background-color: #f5f6f8;
+}
+
+.card {
+    border: none;
+    border-radius: 8px;
+}
+
+.card-header {
+    background: white;
+    font-weight: 600;
+}
+
+.form-label {
+    font-weight: 600;
+}
+
+#parameterContainer .device-card {
+    margin-bottom: 20px;
+}
+
+.parameter-chip {
+    margin: 5px;
+}
+
+.parameter-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.chart-shell {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    height: clamp(300px, 52vh, 520px);
+    overflow: auto;
+    width: 100%;
+}
+
+.chart-stage {
+    background: #ffffff;
+    height: 100%;
+    min-width: 100%;
+    position: relative;
+}
+
+.chart-stage canvas {
+    height: 100% !important;
+    width: 100% !important;
+}
+
+@media (max-width: 768px) {
+    .chart-shell {
+        height: 340px;
+    }
+}

@@ -1,0 +1,168 @@
+{% extends "dashboard/base.html" %}
+
+{% load static %}
+
+{% block title %}
+Device Comparison Dashboard
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    <div class="row justify-content-center">
+
+        <div class="col-xl-10">
+
+            <div class="card shadow-sm">
+
+                <div class="card-header py-3">
+
+                    <h3 class="mb-0">
+                        Device Comparison Dashboard
+                    </h3>
+
+                </div>
+
+                <div class="card-body">
+
+                    <form id="chartForm">
+
+                    <div class="row">
+
+                        <div class="col-md-8 mb-4">
+
+                            <label class="form-label">
+                                Device Info
+                            </label>
+
+                            <select
+                                id="devices"
+                                multiple>
+                            </select>
+
+                        </div>
+
+                        <div class="col-md-4 mb-4">
+
+                            <label class="form-label">
+                                Granularity
+                            </label>
+
+                            <select
+                                id="granularity"
+                                class="form-select">
+                                {% for value, label in granularities.items %}
+                                    <option value="{{ value }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                    <div class="row">
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                Start Date
+                            </label>
+
+                            <input
+                                id="startDate"
+                                class="form-control"
+                                required>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+                                End Date
+                            </label>
+
+                            <input
+                                id="endDate"
+                                class="form-control"
+                                required>
+
+                        </div>
+
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div id="parameterContainer">
+
+                        <h5>Parameters</h5>
+
+                        <div class="alert alert-secondary">
+                            Select one or more devices to choose chart parameters.
+                        </div>
+
+                    </div>
+
+                    <div class="text-center mt-4">
+
+                        <button
+                            id="showChart"
+                            type="submit"
+                            class="btn btn-primary btn-lg px-5">
+
+                            Show Chart
+
+                        </button>
+
+                    </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+            <div class="card shadow-sm mt-4">
+
+                <div class="card-header">
+                    Chart
+                </div>
+
+                <div class="card-body">
+
+                    <div
+                        id="chartMessage"
+                        class="alert alert-secondary">
+                        Submit device info, granularity, start date, and end date to draw the chart.
+                    </div>
+
+                    <div class="chart-shell">
+                        <div
+                            id="chartStage"
+                            class="chart-stage"
+                            data-x-point-width="{{ chart_x_point_width }}"
+                            data-y-dataset-height="{{ chart_y_dataset_height }}">
+                            <canvas id="chartCanvas"></canvas>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block js %}
+
+<script
+    type="module"
+    src="{% static 'js/dashboard/dashboard.js' %}">
+</script>
+
+{% endblock %}

@@ -1,0 +1,102 @@
+ERROR 2026-11-19 13:00:19,683 Internal Server Error: /survey/
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/survey/views.py", line 26, in survey_view
+    return redirect("survey_thanks")
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/shortcuts.py", line 51, in redirect
+    resolve_url(to, *args, **kwargs),
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/shortcuts.py", line 184, in resolve_url
+    return reverse(to, args=args, kwargs=kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/urls/base.py", line 98, in reverse
+    resolved_url = resolver._reverse_with_prefix(view, prefix, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/urls/resolvers.py", line 831, in _reverse_with_prefix
+    raise NoReverseMatch(msg)
+django.urls.exceptions.NoReverseMatch: Reverse for 'survey_thanks' not found. 'survey_thanks' is not a valid view function or pattern name.
+ERROR 2026-11-19 13:00:28,086 Internal Server Error: /survey/
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/survey/views.py", line 26, in survey_view
+    return redirect("survey_thanks")
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/shortcuts.py", line 51, in redirect
+    resolve_url(to, *args, **kwargs),
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/shortcuts.py", line 184, in resolve_url
+    return reverse(to, args=args, kwargs=kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/urls/base.py", line 98, in reverse
+    resolved_url = resolver._reverse_with_prefix(view, prefix, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/urls/resolvers.py", line 831, in _reverse_with_prefix
+    raise NoReverseMatch(msg)
+django.urls.exceptions.NoReverseMatch: Reverse for 'survey_thanks' not found. 'survey_thanks' is not a valid view function or pattern name.
+ERROR 2026-11-19 13:00:38,962 Internal Server Error: /survey/
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/survey/views.py", line 26, in survey_view
+    return redirect("survey_thanks")
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/shortcuts.py", line 51, in redirect
+    resolve_url(to, *args, **kwargs),
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/shortcuts.py", line 184, in resolve_url
+    return reverse(to, args=args, kwargs=kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/urls/base.py", line 98, in reverse
+    resolved_url = resolver._reverse_with_prefix(view, prefix, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/urls/resolvers.py", line 831, in _reverse_with_prefix
+    raise NoReverseMatch(msg)
+django.urls.exceptions.NoReverseMatch: Reverse for 'survey_thanks' not found. 'survey_thanks' is not a valid view function or pattern name.
+ERROR 2026-11-19 13:01:10,528 Internal Server Error: /survey/
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/survey/views.py", line 26, in survey_view
+    return redirect("survey_thanks")
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/shortcuts.py", line 51, in redirect
+    resolve_url(to, *args, **kwargs),
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/shortcuts.py", line 184, in resolve_url
+    return reverse(to, args=args, kwargs=kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/urls/base.py", line 98, in reverse
+    resolved_url = resolver._reverse_with_prefix(view, prefix, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/urls/resolvers.py", line 831, in _reverse_with_prefix
+    raise NoReverseMatch(msg)
+django.urls.exceptions.NoReverseMatch: Reverse for 'survey_thanks' not found. 'survey_thanks' is not a valid view function or pattern name.
+ERROR 2026-11-19 13:01:30,873 Internal Server Error: /survey/
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/survey/views.py", line 26, in survey_view
+    return redirect("survey_thanks")
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/shortcuts.py", line 51, in redirect
+    resolve_url(to, *args, **kwargs),
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/shortcuts.py", line 184, in resolve_url
+    return reverse(to, args=args, kwargs=kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/urls/base.py", line 98, in reverse
+    resolved_url = resolver._reverse_with_prefix(view, prefix, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/urls/resolvers.py", line 831, in _reverse_with_prefix
+    raise NoReverseMatch(msg)
+django.urls.exceptions.NoReverseMatch: Reverse for 'survey_thanks' not found. 'survey_thanks' is not a valid view function or pattern name.
+ERROR 2026-11-19 13:13:41,668 Internal Server Error: /survey/
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/survey/views.py", line 26, in survey_view
+    return redirect("survey_thanks")
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/shortcuts.py", line 51, in redirect
+    resolve_url(to, *args, **kwargs),
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/shortcuts.py", line 184, in resolve_url
+    return reverse(to, args=args, kwargs=kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/urls/base.py", line 98, in reverse
+    resolved_url = resolver._reverse_with_prefix(view, prefix, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/urls/resolvers.py", line 831, in _reverse_with_prefix
+    raise NoReverseMatch(msg)
+django.urls.exceptions.NoReverseMatch: Reverse for 'survey_thanks' not found. 'survey_thanks' is not a valid view function or pattern name.

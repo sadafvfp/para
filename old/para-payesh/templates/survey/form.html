@@ -1,0 +1,220 @@
+{% extends "survey/base.html" %}
+{% load static %}
+
+{% block content %}
+<form method="post" novalidate>
+  {% csrf_token %}
+
+  <div class="page-header">
+    <img class="logo" src="{% static 'survey/img/fanpaya.png' %}" alt="Logo 1">
+    <h1>پرسشنامه</h1>
+    <img class="logo" src="{% static 'survey/img/pakimen.png' %}" alt="Logo 2">
+  </div>
+  <div class="description">
+    در راستای اجرای طرح سراسری بررسی، سرویس، تعمیر و کالیبراسیون تجهیزات اندازه‌گیری تنش گرمایی (WBGT) با همکاری وزارت بهداشت، درمان و آموزش پزشکی،
+    <strong>شرکت پاک ایمن یکتای شهر</strong> میزبان تجهیزات ارسالی از استان‌های مختلف کشور بوده است.
+
+    این پرسشنامه با هدف ارزیابی خدمات ارائه‌شده و شناسایی وضعیت تجهیزات و نیاز مراکز به خدمات تخصصی تهیه شده است. مشارکت شما به بهبود خدمات و برنامه‌ریزی بهتر در آینده کمک خواهد کرد.
+  </div>
+
+  {% if form.errors %}
+    <div class="alert">لطفاً خطاهای مشخص‌شده در فرم را اصلاح کنید.</div>
+  {% endif %}
+
+  <!-- ============ بخش اول ============ -->
+  <div class="section">
+    <h2 class="section-title">اطلاعات فردی</h2>
+    <div class="section-body">
+      <div class="grid">
+        {% for field in form.personal_fields %}
+          <div class="field {% if field.errors %}has-error{% endif %}">
+            <label class="lbl" for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} (اختیاری){% endif %}</label>
+            {{ field }}{{ field.errors }}
+          </div>
+        {% endfor %}
+      </div>
+
+      <hr class="sep">
+
+      <div class="subtitle">اطلاعات مرکز</div>
+      <div class="grid">
+        {% for field in form.center_fields %}
+          <div class="field {% if field.errors %}has-error{% endif %}">
+            <label class="lbl" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}{{ field.errors }}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ بخش دوم ============ -->
+  <div class="section">
+    <h2 class="section-title">ارزیابی تجربه دریافت خدمات</h2>
+    <div class="section-body">
+      {% for field in form.section2_fields %}
+        <div class="question {% if field.errors %}has-error{% endif %}">
+          <div class="q-text">{{ forloop.counter }}. {{ field.label }}</div>
+          <div class="options">{{ field }}</div>
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ============ بخش سوم ============ -->
+  <div class="section">
+    <h2 class="section-title">شناسایی سایر تجهیزات و نیازهای مجموعه</h2>
+    <div class="section-body">
+      <div class="q-text">علاوه بر دستگاه WBGT، چه تجهیزات دیگری برای اندازه گیری و پایش عوامل زیان آور محیط کار در اختیار مجموعه شما قرار دارد؟</div>
+      <table class="devices">
+        <thead>
+          <tr><th>نام دستگاه</th><th>تعداد</th></tr>
+        </thead>
+        <tbody>
+          {% for field in form.device_fields %}
+            <tr {% if field.errors %}class="has-error"{% endif %}>
+              <td><label for="{{ field.id_for_label }}">{{ field.label }}</label></td>
+              <td class="count">{{ field }}{{ field.errors }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ============ بخش چهارم ============ -->
+  <div class="section">
+    <h2 class="section-title">برنامه‌ریزی آینده</h2>
+    <div class="section-body">
+      {% for field in form.section4_fields %}
+        <div class="question {% if field.errors %}has-error{% endif %}">
+          <div class="q-text">{{ forloop.counter }}. {{ field.label }}</div>
+          {% if field.name == "s4_q1" %}
+            <div class="hint">(می‌توانید یک یا چند گزینه را انتخاب کنید)</div>
+            <div class="options" data-min-checked="1">{{ field }}</div>
+          {% else %}
+            <div class="options">{{ field }}</div>
+          {% endif %}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ============ بخش پنجم ============ -->
+  <div class="section">
+    <h2 class="section-title">پیشنهادات</h2>
+    <div class="section-body">
+      <div class="question {% if form.suggestions.errors %}has-error{% endif %}">
+        <label class="q-text" for="{{ form.suggestions.id_for_label }}">چه پیشنهاد یا انتظاری برای بهبود خدمات کالیبراسیون و تعمیر تجهیزات دارید؟ (اختیاری)</label>
+        {{ form.suggestions }}{{ form.suggestions.errors }}
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button type="submit" class="submit">ثبت فرم</button>
+  </div>
+</form>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var form = document.querySelector("form");
+  // every checkable block, in page order
+  var blocks = Array.prototype.slice.call(
+    form.querySelectorAll(".field, .question, table.devices tbody tr")
+  );
+  var attempted = false;
+
+  var PHONE_RE = /^(\+98|0)?9\d{9}$/;
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  var FA = "۰۱۲۳۴۵۶۷۸۹", AR = "٠١٢٣٤٥٦٧٨٩";
+
+  function toAscii(s) {
+    return s.replace(/[۰-۹]/g, function (d) { return FA.indexOf(d); })
+            .replace(/[٠-٩]/g, function (d) { return AR.indexOf(d); });
+  }
+
+  // returns an error message, or "" if the block is fine
+  function check(block) {
+    var group = block.querySelector("[data-min-checked]");
+    if (group) {
+      return group.querySelectorAll("input:checked").length
+        ? "" : "لطفاً حداقل یک گزینه را انتخاب کنید.";
+    }
+    var radios = block.querySelectorAll("input[type=radio]");
+    if (radios.length) {
+      return block.querySelector("input[type=radio]:checked")
+        ? "" : "لطفاً یکی از گزینه‌ها را انتخاب کنید.";
+    }
+    var el = block.querySelector("input, select, textarea");
+    if (!el) return "";
+    var v = el.value.trim();
+    if (!v) return el.required ? "پر کردن این فیلد الزامی است." : "";
+
+    var kind = el.getAttribute("data-validate");
+    if (kind === "phone" && !PHONE_RE.test(toAscii(v).replace(/[\s-]/g, "")))
+      return "شماره موبایل معتبر نیست (مثال: 09123456789).";
+    if (kind === "email" && !EMAIL_RE.test(v))
+      return "ایمیل معتبر نیست (مثال: name@example.com).";
+    if (el.type === "number" && (isNaN(Number(v)) || Number(v) < 0))
+      return "یک عدد معتبر (۰ یا بیشتر) وارد کنید.";
+    return "";
+  }
+
+  function show(block, msg) {
+    var host = block.matches("tr") ? block.querySelector("td.count") : block;
+    var old = host.querySelector(".js-error");
+    if (old) old.remove();
+    var serverList = host.querySelector("ul.errorlist");
+    if (serverList) serverList.remove();
+    block.classList.toggle("has-error", !!msg);
+    if (msg) {
+      var d = document.createElement("div");
+      d.className = "js-error errorlist";
+      d.textContent = msg;
+      host.appendChild(d);
+    }
+  }
+
+  function goTo(el) {
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    var f = el.querySelector("input, select, textarea");
+    if (f) setTimeout(function () { f.focus({ preventScroll: true }); }, 400);
+  }
+
+  // after a server-side rejection: jump to the first error in page order
+  var firstServerError = document.querySelector(".has-error");
+  if (firstServerError) goTo(firstServerError);
+
+  form.addEventListener("submit", function (e) {
+    attempted = true;
+    var first = null;
+    blocks.forEach(function (b) {
+      var msg = check(b);
+      show(b, msg);
+      if (msg && !first) first = b;
+    });
+    if (first) { e.preventDefault(); goTo(first); }
+  });
+
+  // live feedback
+  function live(e) {
+    var b = e.currentTarget;
+    if (e.type === "focusout") {
+      // phone/email: show a format error as soon as the user leaves the field
+      var t = b.querySelector("[data-validate]");
+      if (t && t.value.trim()) show(b, check(b));
+      return;
+    }
+    if (attempted || b.classList.contains("has-error")) show(b, check(b));
+  }
+  blocks.forEach(function (b) {
+    b.addEventListener("input", live);
+    b.addEventListener("change", live);
+    b.addEventListener("focusout", live);
+  });
+});
+</script>
+{% endblock %}

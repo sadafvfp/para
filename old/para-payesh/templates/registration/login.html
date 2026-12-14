@@ -1,0 +1,200 @@
+{% load static %}
+
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Login</title>
+
+<style>
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: Arial, sans-serif;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        background: linear-gradient(135deg, #eef2f7, #dfe7f0);
+    }
+
+    .login-container {
+        width: 100%;
+        max-width: 420px;
+        padding: 20px;
+    }
+
+    .login-card {
+        background: white;
+        border-radius: 16px;
+        padding: 40px;
+
+        box-shadow:
+            0 15px 40px rgba(0, 0, 0, 0.1);
+    }
+
+    .logo-container {
+        text-align: center;
+        margin-bottom: 25px;
+    }
+
+    .logo {
+        width: 100px;
+        height: 100px;
+        object-fit: contain;
+        margin-bottom: 10px;
+    }
+
+    .title {
+        text-align: center;
+        font-size: 26px;
+        margin: 0 0 8px;
+        color: #222;
+    }
+
+    .subtitle {
+        text-align: center;
+        color: #777;
+        font-size: 14px;
+        margin-bottom: 30px;
+    }
+
+    .error-message {
+        background: #fff1f1;
+        color: #d63031;
+
+        padding: 12px;
+        border-radius: 8px;
+
+        font-size: 14px;
+        margin-bottom: 20px;
+    }
+
+    form p {
+        margin-bottom: 20px;
+    }
+
+    form label {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 14px;
+        font-weight: bold;
+        color: #444;
+    }
+
+    form input {
+        width: 100%;
+        padding: 12px 14px;
+
+        border: 1px solid #ddd;
+        border-radius: 8px;
+
+        font-size: 15px;
+        outline: none;
+
+        transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    form input:focus {
+        border-color: #4a90e2;
+        box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.12);
+    }
+
+    .login-button {
+        width: 100%;
+
+        padding: 13px;
+
+        border: none;
+        border-radius: 8px;
+
+        font-size: 16px;
+        font-weight: bold;
+
+        color: white;
+        background: #4a90e2;
+
+        cursor: pointer;
+
+        transition: background 0.2s, transform 0.1s;
+    }
+
+    .login-button:hover {
+        background: #357abd;
+    }
+
+    .login-button:active {
+        transform: scale(0.98);
+    }
+
+    @media (max-width: 480px) {
+        .login-card {
+            padding: 30px 20px;
+        }
+    }
+</style>
+
+
+</head>
+
+<body>
+
+<div class="login-container">
+
+
+<div class="login-card">
+
+    <div class="logo-container">
+        <img
+            src="{% static 'images/logo.png' %}"
+            alt="Company Logo"
+            class="logo"
+        >
+
+        <h1 class="title">Para Payesh</h1>
+
+        <p class="subtitle">
+        </p>
+    </div>
+
+    {% if form.errors %}
+        <div class="error-message">
+            Your username or password is incorrect.
+        </div>
+    {% endif %}
+
+    <form method="post">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        {% if next %}
+            <input
+                type="hidden"
+                name="next"
+                value="{{ next }}"
+            >
+        {% endif %}
+
+        <button type="submit" class="login-button">
+            Login
+        </button>
+
+    </form>
+
+</div>
+
+
+</div>
+
+</body>
+</html>

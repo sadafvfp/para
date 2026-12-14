@@ -1,0 +1,30 @@
+ERROR 2026-07-14 09:54:58,032 Internal Server Error: /sad/payesh/deviceinfo/
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 220, in _get_response
+    response = response.render()
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/template/response.py", line 114, in render
+    self.content = self.rendered_content
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/template/response.py", line 90, in rendered_content
+    template = self.resolve_template(self.template_name)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/template/response.py", line 74, in resolve_template
+    return get_template(template, using=self.using)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/template/loader.py", line 19, in get_template
+    raise TemplateDoesNotExist(template_name, chain=chain)
+django.template.exceptions.TemplateDoesNotExist: admin/export_columns.html
+ERROR 2026-07-14 09:55:56,206 Internal Server Error: /sad/payesh/deviceinfo/
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 220, in _get_response
+    response = response.render()
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/template/response.py", line 114, in render
+    self.content = self.rendered_content
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/template/response.py", line 90, in rendered_content
+    template = self.resolve_template(self.template_name)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/template/response.py", line 74, in resolve_template
+    return get_template(template, using=self.using)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/template/loader.py", line 19, in get_template
+    raise TemplateDoesNotExist(template_name, chain=chain)
+django.template.exceptions.TemplateDoesNotExist: admin/export_columns.html

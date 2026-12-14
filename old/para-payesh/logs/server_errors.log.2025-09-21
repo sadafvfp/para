@@ -1,0 +1,850 @@
+ERROR 2025-09-21 10:13:49,220 Internal Server Error: /kwz/test/OSPM/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:13:49,303 Internal Server Error: /kwz/test/KITHAVA/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:13:56,723 Internal Server Error: /kwz/test/OSPM/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:13:56,788 Internal Server Error: /kwz/test/KITHAVA/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:13:58,601 Internal Server Error: /kwz/test/OSPM/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:13:58,673 Internal Server Error: /kwz/test/KITHAVA/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:13:59,123 Internal Server Error: /kwz/test/OSPM/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:13:59,189 Internal Server Error: /kwz/test/KITHAVA/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:13:59,332 Internal Server Error: /kwz/test/OSPM/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:13:59,404 Internal Server Error: /kwz/test/KITHAVA/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:13:59,497 Internal Server Error: /kwz/test/OSPM/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:13:59,560 Internal Server Error: /kwz/test/KITHAVA/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:35:09,547 Internal Server Error: /kwz/test/OSPM/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:35:09,620 Internal Server Error: /kwz/test/KITHAVA/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:35:11,382 Internal Server Error: /kwz/test/OSPM/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:35:11,444 Internal Server Error: /kwz/test/KITHAVA/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:35:12,608 Internal Server Error: /kwz/test/OSPM/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:35:12,694 Internal Server Error: /kwz/test/KITHAVA/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:35:12,796 Internal Server Error: /kwz/test/OSPM/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:35:12,898 Internal Server Error: /kwz/test/KITHAVA/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:35:12,982 Internal Server Error: /kwz/test/OSPM/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:35:13,061 Internal Server Error: /kwz/test/KITHAVA/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:35:13,134 Internal Server Error: /kwz/test/OSPM/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:35:13,203 Internal Server Error: /kwz/test/KITHAVA/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:35:13,365 Internal Server Error: /kwz/test/OSPM/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:35:13,442 Internal Server Error: /kwz/test/KITHAVA/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:35:13,651 Internal Server Error: /kwz/test/OSPM/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:35:13,739 Internal Server Error: /kwz/test/KITHAVA/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:35:14,009 Internal Server Error: /kwz/test/OSPM/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:35:14,078 Internal Server Error: /kwz/test/KITHAVA/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:35:14,145 Internal Server Error: /kwz/test/OSPM/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:35:14,215 Internal Server Error: /kwz/test/KITHAVA/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:35:14,297 Internal Server Error: /kwz/test/OSPM/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable
+ERROR 2025-09-21 10:35:14,375 Internal Server Error: /kwz/test/KITHAVA/186
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 42, in list
+    serializer = self.get_serializer(page, many=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 110, in get_serializer
+    return serializer_class(*args, **kwargs)
+TypeError: 'NoneType' object is not callable

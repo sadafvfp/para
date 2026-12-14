@@ -1,0 +1,311 @@
+ERROR 2025-07-01 00:26:05,356 Internal Server Error: /kwz/history/OSPM/144/1
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 38, in list
+    queryset = self.filter_queryset(self.get_queryset())
+  File "/www/wwwroot/para-payesh/api/views.py", line 1589, in get_queryset
+    start_date = datetime.strptime(start_date_str, '%Y-%m-%d %H:%M:%S')
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/_strptime.py", line 568, in _strptime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/_strptime.py", line 349, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+ValueError: time data 'NaN-aN-aN aN:00:00' does not match format '%Y-%m-%d %H:%M:%S'
+ERROR 2025-07-01 00:26:09,621 Internal Server Error: /kwz/history/OSPM/144/1
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 38, in list
+    queryset = self.filter_queryset(self.get_queryset())
+  File "/www/wwwroot/para-payesh/api/views.py", line 1589, in get_queryset
+    start_date = datetime.strptime(start_date_str, '%Y-%m-%d %H:%M:%S')
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/_strptime.py", line 568, in _strptime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/_strptime.py", line 349, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+ValueError: time data 'NaN-aN-aN aN:00:00' does not match format '%Y-%m-%d %H:%M:%S'
+ERROR 2025-07-01 00:26:13,741 Internal Server Error: /kwz/history/OSPM/144/1
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 38, in list
+    queryset = self.filter_queryset(self.get_queryset())
+  File "/www/wwwroot/para-payesh/api/views.py", line 1589, in get_queryset
+    start_date = datetime.strptime(start_date_str, '%Y-%m-%d %H:%M:%S')
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/_strptime.py", line 568, in _strptime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/_strptime.py", line 349, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+ValueError: time data 'NaN-aN-aN aN:00:00' does not match format '%Y-%m-%d %H:%M:%S'
+ERROR 2025-07-01 00:26:17,364 Internal Server Error: /kwz/ospm_excel/
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/decorators.py", line 50, in handler
+    return func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/api/views.py", line 674, in ospm_excel
+    start_date = datetime.strptime(start_date_str, '%Y-%m-%d %H:%M:%S')
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/_strptime.py", line 568, in _strptime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/_strptime.py", line 349, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+ValueError: time data 'NaN-aN-aN aN:00:00' does not match format '%Y-%m-%d %H:%M:%S'
+ERROR 2025-07-01 00:26:31,456 Internal Server Error: /kwz/history/OSPM/144/1
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 38, in list
+    queryset = self.filter_queryset(self.get_queryset())
+  File "/www/wwwroot/para-payesh/api/views.py", line 1589, in get_queryset
+    start_date = datetime.strptime(start_date_str, '%Y-%m-%d %H:%M:%S')
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/_strptime.py", line 568, in _strptime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/_strptime.py", line 349, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+ValueError: time data 'NaN-aN-aN aN:00:00' does not match format '%Y-%m-%d %H:%M:%S'
+ERROR 2025-07-01 00:27:08,178 Internal Server Error: /kwz/history/OSPM/144/1
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 38, in list
+    queryset = self.filter_queryset(self.get_queryset())
+  File "/www/wwwroot/para-payesh/api/views.py", line 1589, in get_queryset
+    start_date = datetime.strptime(start_date_str, '%Y-%m-%d %H:%M:%S')
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/_strptime.py", line 568, in _strptime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/_strptime.py", line 349, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+ValueError: time data 'NaN-aN-aN aN:00:00' does not match format '%Y-%m-%d %H:%M:%S'
+ERROR 2025-07-01 00:27:14,028 Internal Server Error: /kwz/ospm_excel/
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/decorators.py", line 50, in handler
+    return func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/api/views.py", line 674, in ospm_excel
+    start_date = datetime.strptime(start_date_str, '%Y-%m-%d %H:%M:%S')
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/_strptime.py", line 568, in _strptime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/_strptime.py", line 349, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+ValueError: time data 'NaN-aN-aN aN:00:00' does not match format '%Y-%m-%d %H:%M:%S'
+ERROR 2025-07-01 00:27:21,557 Internal Server Error: /kwz/ospm_excel/
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/decorators.py", line 50, in handler
+    return func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/api/views.py", line 674, in ospm_excel
+    start_date = datetime.strptime(start_date_str, '%Y-%m-%d %H:%M:%S')
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/_strptime.py", line 568, in _strptime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/_strptime.py", line 349, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+ValueError: time data 'NaN-aN-aN aN:00:00' does not match format '%Y-%m-%d %H:%M:%S'
+ERROR 2025-07-01 00:29:50,824 Internal Server Error: /kwz/history/OSPM/144/1
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 38, in list
+    queryset = self.filter_queryset(self.get_queryset())
+  File "/www/wwwroot/para-payesh/api/views.py", line 1589, in get_queryset
+    start_date = datetime.strptime(start_date_str, '%Y-%m-%d %H:%M:%S')
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/_strptime.py", line 568, in _strptime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/_strptime.py", line 349, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+ValueError: time data 'NaN-aN-aN aN:00:00' does not match format '%Y-%m-%d %H:%M:%S'
+ERROR 2025-07-01 00:29:54,687 Internal Server Error: /kwz/history/OSPM/144/1
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/generics.py", line 199, in get
+    return self.list(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/mixins.py", line 38, in list
+    queryset = self.filter_queryset(self.get_queryset())
+  File "/www/wwwroot/para-payesh/api/views.py", line 1589, in get_queryset
+    start_date = datetime.strptime(start_date_str, '%Y-%m-%d %H:%M:%S')
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/_strptime.py", line 568, in _strptime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/_strptime.py", line 349, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+ValueError: time data 'NaN-aN-aN aN:00:00' does not match format '%Y-%m-%d %H:%M:%S'
+ERROR 2025-07-01 00:30:03,197 Internal Server Error: /kwz/ospm_excel/
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/decorators.py", line 50, in handler
+    return func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/api/views.py", line 674, in ospm_excel
+    start_date = datetime.strptime(start_date_str, '%Y-%m-%d %H:%M:%S')
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/_strptime.py", line 568, in _strptime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/_strptime.py", line 349, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+ValueError: time data 'NaN-aN-aN aN:00:00' does not match format '%Y-%m-%d %H:%M:%S'

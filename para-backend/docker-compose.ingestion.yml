@@ -1,0 +1,91 @@
+# ingestion/docker-compose.yml
+# Deploy independently: cd ingestion && docker compose up -d
+# Bump IMAGE_TAG in .env when this mode has a new release.
+
+x-image: &image api-para:${IMAGE_TAG}
+
+x-host-db: &host-db
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
+services:
+  api-ingestion:
+    image: *image
+    container_name: api-ingestion
+    <<: *host-db
+    command: >
+      gunicorn config.wsgi:application
+      -w 2 -k gthread --threads 4
+      --timeout 120 --keep-alive 5 --graceful-timeout 30
+      -b 0.0.0.0:8000
+    environment:
+      - DJANGO_SETTINGS_MODULE=config.settings.ingestion
+    env_file:
+      - .env
+    ports:
+      - "8006:8000"
+    volumes:
+      - ./logs:/app/shrz
+    networks:
+      - app-shared-network
+    restart: always
+    cpus: 1.2
+    mem_limit: 1g
+
+  worker-ingestion-db:
+    image: *image
+    container_name: worker-ingestion-db
+    <<: *host-db
+    command: celery -A config worker -Q ingestion_db --pool=gevent --concurrency=20 --loglevel=info
+    environment:
+      - DJANGO_SETTINGS_MODULE=config.settings.ingestion
+    env_file:
+      - .env
+    volumes:
+      - ./logs:/app/shrz
+    networks:
+      - app-shared-network
+    restart: always
+    cpus: 0.6
+    mem_limit: 512m
+
+  worker-ingestion-api:
+    image: *image
+    container_name: worker-ingestion-api
+    <<: *host-db
+    command: celery -A config worker -Q ingestion_ext_api --pool=gevent --concurrency=20 --loglevel=info
+    environment:
+      - DJANGO_SETTINGS_MODULE=config.settings.ingestion
+    env_file:
+      - .env
+    volumes:
+      - ./logs:/app/shrz
+    networks:
+      - app-shared-network
+    restart: always
+    cpus: 0.4
+    mem_limit: 512m
+
+  # Single project-wide scheduler lives here since the periodic external
+  # pull/push jobs are ingestion's domain. Only ONE beat container in the
+  # entire stack (across all three mode files) - never run a second one.
+  celery-beat:
+    image: *image
+    container_name: celery-beat
+    <<: *host-db
+    command: celery -A config beat --scheduler django_celery_beat.schedulers:DatabaseScheduler --loglevel=info
+    environment:
+      - DJANGO_SETTINGS_MODULE=config.settings.ingestion
+    env_file:
+      - .env
+    volumes:
+      - ./logs:/app/shrz
+    networks:
+      - app-shared-network
+    restart: always
+    cpus: 0.1
+    mem_limit: 150m
+
+networks:
+  app-shared-network:
+    external: true

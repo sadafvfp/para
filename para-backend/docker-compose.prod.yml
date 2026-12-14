@@ -1,0 +1,115 @@
+name: para-backend-prod
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.prod
+    command: >
+      gunicorn para_backend.wsgi:application
+      --bind 0.0.0.0:8000
+      --workers ${WEB_CONCURRENCY:-3}
+      --timeout ${GUNICORN_TIMEOUT:-60}
+      --access-logfile -
+      --error-logfile -
+    env_file:
+      - .env
+    environment:
+      DJANGO_SETTINGS_MODULE: para_backend.settings.ingestion
+      PARA_BACKEND_DEBUG: "False"
+      PARA_BACKEND_DEFAULT_DATABASE_HOST: db
+      PARA_BACKEND_DEFAULT_DATABASE_PORT: "5432"
+      PARA_BACKEND_DEFAULT_DATABASE_NAME: ${POSTGRES_DB:-para}
+      PARA_BACKEND_DEFAULT_DATABASE_USER: ${POSTGRES_USER:-para_user}
+      PARA_BACKEND_DEFAULT_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      PARA_BACKEND_CELERY_BROKER_URL: amqp://${RABBITMQ_DEFAULT_USER:-guest}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS is required}@rabbitmq:5672//
+      PARA_BACKEND_SESSION_REDIS_URL: redis://redis:6379/1
+      PARA_BACKEND_ALLOWED_HOSTS: ${PARA_BACKEND_ALLOWED_HOSTS:?PARA_BACKEND_ALLOWED_HOSTS is required}
+    volumes:
+      - static-data:/app/public/static
+      - media-data:/app/public/media
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    init: true
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.prod
+    command: celery -A para_backend worker --loglevel=info -Q default -c ${CELERY_WORKER_CONCURRENCY:-4}
+    env_file:
+      - .env
+    environment:
+      DJANGO_SETTINGS_MODULE: para_backend.settings.worker
+      PARA_BACKEND_DEBUG: "False"
+      PARA_BACKEND_DEFAULT_DATABASE_HOST: db
+      PARA_BACKEND_DEFAULT_DATABASE_PORT: "5432"
+      PARA_BACKEND_DEFAULT_DATABASE_NAME: ${POSTGRES_DB:-para}
+      PARA_BACKEND_DEFAULT_DATABASE_USER: ${POSTGRES_USER:-para_user}
+      PARA_BACKEND_DEFAULT_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      PARA_BACKEND_CELERY_BROKER_URL: amqp://${RABBITMQ_DEFAULT_USER:-guest}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS is required}@rabbitmq:5672//
+      PARA_BACKEND_SESSION_REDIS_URL: redis://redis:6379/1
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    init: true
+
+  db:
+    image: timescale/timescaledb:latest-pg16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-para}
+      POSTGRES_USER: ${POSTGRES_USER:-para_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS is required}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+      - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --loglevel warning
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  rabbitmq-data:
+  redis-data:
+  static-data:
+  media-data:

@@ -1,0 +1,200 @@
+name: para-backend-dev
+
+services:
+  ingestion:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.dev
+    command: python manage.py runserver 0.0.0.0:8000
+    env_file:
+      - .env.dev
+    environment:
+      DJANGO_SETTINGS_MODULE: para_backend.settings.ingestion
+      # PARA_BACKEND_DEBUG: "True"
+      PARA_BACKEND_CELERY_BROKER_URL: amqp://guest:guest@rabbitmq:5672//
+      PARA_BACKEND_SESSION_REDIS_URL: redis://redis:6379/1
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - .:/app
+      - static-data:/app/public/static
+      - media-data:/app/public/media
+    ports:
+      - "8000:8000"
+    depends_on:
+      # db:
+      #   condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    init: true
+
+  panel:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.dev
+    command: python manage.py runserver 0.0.0.0:8001
+    env_file:
+      - .env.dev
+    environment:
+      DJANGO_SETTINGS_MODULE: para_backend.settings.panel
+      # PARA_BACKEND_DEBUG: "True"
+      PARA_BACKEND_CELERY_BROKER_URL: amqp://guest:guest@rabbitmq:5672//
+      PARA_BACKEND_SESSION_REDIS_URL: redis://redis:6379/1
+      PARA_BACKEND_MEMCACHED_URL: memcached:11211
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - .:/app
+      - static-data:/app/public/static
+      - media-data:/app/public/media
+
+    ports:
+      - "8001:8001"
+    depends_on:
+      memcached:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    init: true
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.dev
+    command: python manage.py runserver 0.0.0.0:8002
+    env_file:
+      - .env.dev
+    environment:
+      DJANGO_SETTINGS_MODULE: para_backend.settings.api
+      # PARA_BACKEND_DEBUG: "True"
+      # PARA_BACKEND_CELERY_BROKER_URL: amqp://guest:guest@rabbitmq:5672//
+      PARA_BACKEND_SESSION_REDIS_URL: redis://redis:6379/1
+      PARA_BACKEND_MEMCACHED_URL: memcached:11211
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - .:/app
+      - static-data:/app/public/static
+      - media-data:/app/public/media
+    ports:
+      - "8002:8002"
+    depends_on:
+      memcached:
+        condition: service_healthy
+      # rabbitmq:
+      #   condition: service_healthy
+      redis:
+        condition: service_healthy
+    init: true
+  worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.dev
+    command: celery -A para_backend worker --pool=gevent --concurrency=100 --loglevel=info
+    env_file:
+      - .env.dev
+    environment:
+      DJANGO_SETTINGS_MODULE: para_backend.settings.worker
+      PARA_BACKEND_CELERY_BROKER_URL: amqp://guest:guest@rabbitmq:5672//
+      PARA_BACKEND_SESSION_REDIS_URL: redis://redis:6379/1
+      PARA_BACKEND_SHRZ_MUNICIPALITY_API_URL: http://ingestion:8000/aqs/test/
+      PARA_BACKEND_SHRZ_MUNICIPALITY_AUTH_TOKEN: 345646488
+      PARA_BACKEND_SHRZ_MUNICIPALITY_API_TIMEOUT: 5
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - .:/app
+    depends_on:
+      # memcached:
+      #   condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    init: true
+
+  memcached:
+    image: memcached:alpine
+    ports:
+      - "11211:11211"
+    healthcheck:
+      test: ["CMD-SHELL", "printf 'stats\\r\\n' | nc -w 1 127.0.0.1 11211 | grep -q '^STAT'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  # db:
+  #   image: timescale/timescaledb:latest-pg16
+  #   environment:
+  #     POSTGRES_DB: para
+  #     POSTGRES_USER: para_user
+  #     POSTGRES_PASSWORD: para_pass
+  #   volumes:
+  #     - postgres-data:/var/lib/postgresql/data
+  #   ports:
+  #     - "5432:5432"
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U para_user -d para"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+      - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --save 60 1 --loglevel warning
+    volumes:
+      - redis-data:/data
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  smtp4dev:
+    image: rnwood/smtp4dev:v3
+    ports:
+      - "5000:80"
+      - "25:25"
+      - "143:143"
+    volumes:
+      - smtp4dev-data:/smtp4dev
+    environment:
+      ServerOptions__HostName: smtp4dev
+
+  flower:
+    image: mher/flower
+    command: celery --broker=amqp://guest:guest@rabbitmq:5672// flower --port=5555
+    ports:
+      - "5555:5555"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      - TZ=Asia/Tehran
+
+
+volumes:
+  rabbitmq-data:
+  redis-data:
+  smtp4dev-data:
+  static-data:
+  media-data:

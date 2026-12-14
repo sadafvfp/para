@@ -1,0 +1,87 @@
+ERROR 2026-11-11 00:04:17,454 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-11-11 01:04:16,193 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-11-11 02:04:16,369 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-11-11 03:04:16,331 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-11-11 04:04:15,515 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-11-11 05:04:15,013 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-11-11 06:06:26,726 KeyError occurred for device (559, 'معاونت خدمات شهرداری شیراز'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7f5c44ba8460>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 06:09:34,502 KeyError occurred for device (553, 'تونل سعدی'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7f5c44ba80a0>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 06:12:30,722 KeyError occurred for device (554, 'شهرداری منطقه 10'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7f5c44b3fe50>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 06:15:35,653 KeyError occurred for device (557, 'شهرداری منطقه 6'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7f5c44babdf0>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 06:18:55,251 KeyError occurred for device (558, 'شهرداری منطقه 7'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7f5c44baafe0>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 06:21:55,341 KeyError occurred for device (556, 'شهرداری منطقه 5'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7f5c44baba90>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 06:25:10,057 KeyError occurred for device (552, 'آتش نشانی میدان قهرمانان'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7f5c44bca350>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 06:28:00,185 KeyError occurred for device (592, 'شهرداری منطقه 3'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7f5c44bc95d0>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 07:07:03,570 KeyError occurred for device (559, 'معاونت خدمات شهرداری شیراز'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7f364bc84460>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 07:10:05,466 KeyError occurred for device (553, 'تونل سعدی'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7f364bc840a0>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 07:13:11,526 KeyError occurred for device (554, 'شهرداری منطقه 10'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7f364bc1be50>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 07:16:12,450 KeyError occurred for device (557, 'شهرداری منطقه 6'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7f364bc87df0>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 07:19:23,442 KeyError occurred for device (558, 'شهرداری منطقه 7'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7f364bc86fe0>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 07:22:29,635 KeyError occurred for device (556, 'شهرداری منطقه 5'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7f364bc87a90>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 07:25:31,026 KeyError occurred for device (552, 'آتش نشانی میدان قهرمانان'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7f364bca6350>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 07:28:27,072 KeyError occurred for device (592, 'شهرداری منطقه 3'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7f364bca55d0>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 08:07:08,416 KeyError occurred for device (559, 'معاونت خدمات شهرداری شیراز'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7fa48984c490>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 08:09:49,857 KeyError occurred for device (553, 'تونل سعدی'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7fa48984c0d0>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 08:13:05,752 KeyError occurred for device (554, 'شهرداری منطقه 10'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7fa4897e3e80>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 08:16:16,593 KeyError occurred for device (557, 'شهرداری منطقه 6'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7fa48984fe20>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 08:19:27,490 KeyError occurred for device (558, 'شهرداری منطقه 7'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7fa48984f010>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 08:22:38,239 KeyError occurred for device (556, 'شهرداری منطقه 5'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7fa48984fac0>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 08:25:54,050 KeyError occurred for device (552, 'آتش نشانی میدان قهرمانان'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7fa48986e380>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 08:28:59,033 KeyError occurred for device (592, 'شهرداری منطقه 3'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7fa48986d600>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-11-11 09:04:21,455 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-11-11 09:04:38,020 station تونل سعدی(553) is out dated
+ERROR 2026-11-11 09:04:44,591 station شهرداری منطقه 10(554) is out dated
+ERROR 2026-11-11 09:04:49,419 station شهرداری منطقه 6(557) is out dated
+ERROR 2026-11-11 09:04:54,058 station شهرداری منطقه 7(558) is out dated
+ERROR 2026-11-11 09:04:58,898 station شهرداری منطقه 5(556) is out dated
+ERROR 2026-11-11 09:05:03,565 station آتش نشانی میدان قهرمانان(552) is out dated
+ERROR 2026-11-11 09:05:08,147 station شهرداری منطقه 3(592) is out dated
+ERROR 2026-11-11 10:04:17,075 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-11-11 10:04:31,869 station تونل سعدی(553) is out dated
+ERROR 2026-11-11 10:04:36,445 station شهرداری منطقه 10(554) is out dated
+ERROR 2026-11-11 10:04:41,057 station شهرداری منطقه 6(557) is out dated
+ERROR 2026-11-11 10:04:45,661 station شهرداری منطقه 7(558) is out dated
+ERROR 2026-11-11 10:04:50,277 station شهرداری منطقه 5(556) is out dated
+ERROR 2026-11-11 10:04:54,842 station آتش نشانی میدان قهرمانان(552) is out dated
+ERROR 2026-11-11 10:04:59,445 station شهرداری منطقه 3(592) is out dated
+ERROR 2026-11-11 11:04:16,303 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-11-11 11:04:21,297 station تونل سعدی(553) is out dated
+ERROR 2026-11-11 11:04:35,183 station شهرداری منطقه 10(554) is out dated
+ERROR 2026-11-11 11:04:40,032 station شهرداری منطقه 6(557) is out dated
+ERROR 2026-11-11 11:04:44,605 station شهرداری منطقه 7(558) is out dated
+ERROR 2026-11-11 11:04:49,054 station شهرداری منطقه 5(556) is out dated
+ERROR 2026-11-11 11:04:53,595 station آتش نشانی میدان قهرمانان(552) is out dated
+ERROR 2026-11-11 11:04:58,197 station شهرداری منطقه 3(592) is out dated
+ERROR 2026-11-11 12:04:16,896 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-11-11 12:04:21,919 station تونل سعدی(553) is out dated
+ERROR 2026-11-11 12:04:35,745 station شهرداری منطقه 10(554) is out dated
+ERROR 2026-11-11 12:04:40,263 station شهرداری منطقه 6(557) is out dated
+ERROR 2026-11-11 12:04:44,866 station شهرداری منطقه 7(558) is out dated
+ERROR 2026-11-11 12:04:49,524 station شهرداری منطقه 5(556) is out dated
+ERROR 2026-11-11 12:04:54,141 station آتش نشانی میدان قهرمانان(552) is out dated
+ERROR 2026-11-11 12:04:58,798 station شهرداری منطقه 3(592) is out dated
+ERROR 2026-11-11 13:04:16,478 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-11-11 13:04:21,153 station تونل سعدی(553) is out dated
+ERROR 2026-11-11 13:04:25,978 station شهرداری منطقه 10(554) is out dated
+ERROR 2026-11-11 13:04:30,631 station شهرداری منطقه 6(557) is out dated
+ERROR 2026-11-11 13:04:44,322 station شهرداری منطقه 7(558) is out dated
+ERROR 2026-11-11 13:04:49,020 station شهرداری منطقه 5(556) is out dated
+ERROR 2026-11-11 13:04:53,582 station آتش نشانی میدان قهرمانان(552) is out dated
+ERROR 2026-11-11 13:04:59,384 station شهرداری منطقه 3(592) is out dated
+ERROR 2026-11-11 14:04:17,389 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-11-11 14:04:31,279 station تونل سعدی(553) is out dated
+ERROR 2026-11-11 14:04:36,011 station شهرداری منطقه 10(554) is out dated
+ERROR 2026-11-11 14:04:40,619 station شهرداری منطقه 6(557) is out dated
+ERROR 2026-11-11 14:04:45,215 station شهرداری منطقه 7(558) is out dated
+ERROR 2026-11-11 14:04:49,828 station شهرداری منطقه 5(556) is out dated
+ERROR 2026-11-11 14:04:54,824 station آتش نشانی میدان قهرمانان(552) is out dated
+ERROR 2026-11-11 14:04:59,550 station شهرداری منطقه 3(592) is out dated
+ERROR 2026-11-11 15:04:20,795 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-11-11 16:04:16,734 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-11-11 17:04:16,998 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-11-11 18:04:15,958 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-11-11 19:04:16,594 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-11-11 20:04:16,295 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-11-11 21:04:17,112 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-11-11 22:04:16,666 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-11-11 23:04:16,371 station معاونت خدمات شهرداری شیراز(559) is out dated

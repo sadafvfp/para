@@ -1,0 +1,145 @@
+ERROR 2025-06-29 06:22:41,777 Internal Server Error: /kwz/token/
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework_simplejwt/views.py", line 44, in post
+    serializer.is_valid(raise_exception=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/serializers.py", line 227, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/serializers.py", line 429, in run_validation
+    value = self.validate(value)
+  File "/www/wwwroot/para-payesh/api/serializers.py", line 211, in validate
+    data['isCompany'] = Profile.objects.get(user=userr).is_company_member
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/db/models/manager.py", line 85, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/db/models/query.py", line 650, in get
+    raise self.model.DoesNotExist(
+payesh.models.Profile.DoesNotExist: Profile matching query does not exist.
+ERROR 2025-06-29 06:22:45,084 Internal Server Error: /kwz/token/
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework_simplejwt/views.py", line 44, in post
+    serializer.is_valid(raise_exception=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/serializers.py", line 227, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/serializers.py", line 429, in run_validation
+    value = self.validate(value)
+  File "/www/wwwroot/para-payesh/api/serializers.py", line 211, in validate
+    data['isCompany'] = Profile.objects.get(user=userr).is_company_member
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/db/models/manager.py", line 85, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/db/models/query.py", line 650, in get
+    raise self.model.DoesNotExist(
+payesh.models.Profile.DoesNotExist: Profile matching query does not exist.
+ERROR 2025-06-29 06:22:48,304 Internal Server Error: /kwz/token/
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/csrf.py", line 54, in wrapped_view
+    return view_func(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/generic/base.py", line 103, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework_simplejwt/views.py", line 44, in post
+    serializer.is_valid(raise_exception=True)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/serializers.py", line 227, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/rest_framework/serializers.py", line 429, in run_validation
+    value = self.validate(value)
+  File "/www/wwwroot/para-payesh/api/serializers.py", line 211, in validate
+    data['isCompany'] = Profile.objects.get(user=userr).is_company_member
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/db/models/manager.py", line 85, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/db/models/query.py", line 650, in get
+    raise self.model.DoesNotExist(
+payesh.models.Profile.DoesNotExist: Profile matching query does not exist.
+ERROR 2025-06-29 12:36:40,473 Internal Server Error: /sad/payesh/weightingfactors/
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/db/backends/utils.py", line 89, in _execute
+    return self.cursor.execute(sql, params)
+psycopg2.errors.UndefinedColumn: column payesh_weightingfactors.is_formula does not exist
+LINE 1: ...ingfactors"."o3", "payesh_weightingfactors"."co", "payesh_we...
+                                                             ^
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/contrib/admin/options.py", line 686, in wrapper
+    return self.admin_site.admin_view(view)(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/utils/decorators.py", line 133, in _wrapped_view
+    response = view_func(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/views/decorators/cache.py", line 62, in _wrapped_view_func
+    response = view_func(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/contrib/admin/sites.py", line 242, in inner
+    return view(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/utils/decorators.py", line 46, in _wrapper
+    return bound_method(*args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/utils/decorators.py", line 133, in _wrapped_view
+    response = view_func(request, *args, **kwargs)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/contrib/admin/options.py", line 2068, in changelist_view
+    "selection_note": _("0 of %(cnt)s selected") % {"cnt": len(cl.result_list)},
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/db/models/query.py", line 1867, in _fetch_all
+    self._result_cache = list(self._iterable_class(self))
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/db/models/query.py", line 87, in __iter__
+    results = compiler.execute_sql(
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/db/models/sql/compiler.py", line 1398, in execute_sql
+    cursor.execute(sql, params)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/db/backends/utils.py", line 67, in execute
+    return self._execute_with_wrappers(
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/db/backends/utils.py", line 80, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/db/backends/utils.py", line 84, in _execute
+    with self.db.wrap_database_errors:
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/db/backends/utils.py", line 89, in _execute
+    return self.cursor.execute(sql, params)
+django.db.utils.ProgrammingError: column payesh_weightingfactors.is_formula does not exist
+LINE 1: ...ingfactors"."o3", "payesh_weightingfactors"."co", "payesh_we...
+                                                             ^
+

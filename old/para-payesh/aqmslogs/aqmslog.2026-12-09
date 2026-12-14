@@ -1,0 +1,50 @@
+ERROR 2026-12-09 00:04:16,876 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 00:04:21,532 station تونل سعدی(553) is out dated
+ERROR 2026-12-09 01:07:23,969 KeyError occurred for device (559, 'معاونت خدمات شهرداری شیراز'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7fdfc91032e0>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-12-09 01:10:33,058 KeyError occurred for device (553, 'تونل سعدی'): HTTPSConnectionPool(host='back.shiraz.ir', port=443): Max retries exceeded with url: /sarv/devices/?device_type=air (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7fdfc9102650>: Failed to establish a new connection: [Errno -3] Temporary failure in name resolution')). Skipping this device.
+ERROR 2026-12-09 02:04:12,605 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 02:04:18,112 station تونل سعدی(553) is out dated
+ERROR 2026-12-09 03:04:16,076 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 03:04:20,649 station تونل سعدی(553) is out dated
+ERROR 2026-12-09 04:04:16,048 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 04:04:29,864 station تونل سعدی(553) is out dated
+ERROR 2026-12-09 05:04:16,689 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 05:04:30,471 station تونل سعدی(553) is out dated
+ERROR 2026-12-09 06:04:16,229 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 06:04:29,893 station تونل سعدی(553) is out dated
+ERROR 2026-12-09 07:04:07,552 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 07:04:12,154 station تونل سعدی(553) is out dated
+ERROR 2026-12-09 08:04:07,283 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 08:04:11,871 station تونل سعدی(553) is out dated
+ERROR 2026-12-09 09:04:07,724 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 09:04:12,367 station تونل سعدی(553) is out dated
+ERROR 2026-12-09 10:04:16,931 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 10:04:21,588 station تونل سعدی(553) is out dated
+ERROR 2026-12-09 11:04:16,953 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 11:04:30,971 station تونل سعدی(553) is out dated
+ERROR 2026-12-09 12:04:16,108 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 12:04:20,669 station تونل سعدی(553) is out dated
+ERROR 2026-12-09 13:04:15,981 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 13:04:20,523 station تونل سعدی(553) is out dated
+ERROR 2026-12-09 14:04:16,130 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 14:04:20,665 station تونل سعدی(553) is out dated
+ERROR 2026-12-09 15:04:26,248 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 15:04:30,806 station تونل سعدی(553) is out dated
+ERROR 2026-12-09 16:04:16,660 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 16:04:21,121 station تونل سعدی(553) is out dated
+ERROR 2026-12-09 17:04:16,729 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 17:04:30,385 station تونل سعدی(553) is out dated
+ERROR 2026-12-09 17:04:34,920 station شهرداری منطقه 10(554) is out dated
+ERROR 2026-12-09 18:04:16,488 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 18:04:21,025 station تونل سعدی(553) is out dated
+ERROR 2026-12-09 18:04:25,639 station شهرداری منطقه 10(554) is out dated
+ERROR 2026-12-09 19:04:16,140 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 19:04:20,833 station تونل سعدی(553) is out dated
+ERROR 2026-12-09 20:04:41,768 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 20:04:47,326 station تونل سعدی(553) is out dated
+ERROR 2026-12-09 21:04:16,839 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 21:04:30,596 station تونل سعدی(553) is out dated
+ERROR 2026-12-09 22:04:16,877 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 22:04:30,749 station تونل سعدی(553) is out dated
+ERROR 2026-12-09 23:04:16,533 station معاونت خدمات شهرداری شیراز(559) is out dated
+ERROR 2026-12-09 23:04:30,240 station تونل سعدی(553) is out dated

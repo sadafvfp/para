@@ -1,0 +1,54 @@
+# panel/docker-compose.yml
+# Deploy independently: cd panel && docker compose up -d
+# Bump IMAGE_TAG in .env when this mode has a new release.
+
+x-image: &image api-para:${IMAGE_TAG}
+
+x-host-db: &host-db
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
+services:
+  api-panel:
+    image: *image
+    container_name: api-panel
+    <<: *host-db
+    command: >
+      gunicorn config.wsgi:application
+      -w 2 -k gthread --threads 4
+      --timeout 120 --keep-alive 5 --graceful-timeout 30
+      -b 0.0.0.0:8000
+    environment:
+      - DJANGO_SETTINGS_MODULE=para_backend.settings.panel
+    env_file:
+      - .env
+    ports:
+      - "8008:8000"
+    volumes:
+      - ./logs:/app/shrz
+    networks:
+      - app-shared-network
+    restart: always
+    cpus: 0.4
+    mem_limit: 512m
+
+  worker-panel:
+    image: *image
+    container_name: worker-panel
+    <<: *host-db
+    command: celery -A config worker -Q panel_login --pool=gevent --concurrency=10 --loglevel=info
+    environment:
+      - DJANGO_SETTINGS_MODULE=config.settings.panel
+    env_file:
+      - .env
+    volumes:
+      - ./logs:/app/shrz
+    networks:
+      - app-shared-network
+    restart: always
+    cpus: 0.3
+    mem_limit: 384m
+
+networks:
+  app-shared-network:
+    external: true

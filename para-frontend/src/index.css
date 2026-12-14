@@ -1,0 +1,357 @@
+@import "bootstrap/dist/css/bootstrap.css";
+@import url(./assets/Webfonts/fontiran.css);
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: IRANSansX !important;
+  background-color: #212529;
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+input,
+textarea {
+  font-family: IRANSansX !important;
+}
+h1 {
+  font-weight: bold;
+}
+.wrapper {
+  max-width: 900px;
+  margin: 0 auto;
+}
+.ltr {
+  direction: ltr;
+}
+.text-right {
+  text-align: right;
+}
+.text-center {
+  text-align: center;
+}
+.text-left {
+  text-align: left;
+}
+.text-small {
+  font-size: 0.8em;
+}
+.text-xsmall {
+  font-size: 0.6em;
+}
+.text-large {
+  font-size: 1.2em;
+}
+.text-xlarge {
+  font-size: 1.4em;
+}
+.text-underline {
+  text-decoration: underline;
+}
+
+.text-thin {
+  font-weight: 100;
+}
+.text-UltraLight {
+  font-weight: 200;
+}
+.text-light {
+  font-weight: 300;
+}
+.text-regular {
+  font-weight: normal;
+}
+.text-medium {
+  font-weight: 500;
+}
+.text-demibold {
+  font-weight: 600;
+}
+.text-bold {
+  font-weight: bold;
+}
+
+.text-extrabold {
+  font-weight: 800;
+}
+.text-black {
+  font-weight: 900;
+}
+.text-extrablack {
+  font-weight: 950;
+}
+.text-heavy {
+  font-weight: 1000;
+}
+
+blockquote {
+  font-weight: 700;
+  padding: 10px;
+  border: 1px dashed #666666;
+}
+
+.mainbox {
+  width: 100%;
+  background-color: #efefef;
+  display: table;
+  margin-bottom: 30px;
+  border-right: 8px solid #df79ff;
+}
+
+.mainboxnegativ {
+  width: 100%;
+  background-color: #000000;
+  display: table;
+  margin-bottom: 30px;
+  border-right: 8px solid #df79ff;
+  color: #f9f9f9;
+}
+
+.mainbox2 {
+  font-size: 1em;
+  width: 90%;
+  padding-right: 20px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.mainboxitalic {
+  font-size: 1em;
+  font-style: italic;
+  width: 90%;
+  padding-right: 20px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.mainbox3 {
+  width: 100%;
+  background-color: #dfdfdf;
+  display: table;
+  margin-bottom: 30px;
+  border-right: 8px solid #ff5eaa;
+}
+
+.mainbox2negativ {
+  font-size: 1em;
+  color: #f9f9f9;
+  background-color: #000000;
+  padding-right: 20px;
+}
+
+.farsiparagraph {
+  font-size: 1em;
+  width: 47%;
+  float: right;
+  padding-right: 20px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.farsiparagraph_negativ {
+  font-size: 1em;
+  color: #f9f9f9;
+  background-color: #000000;
+  width: 47%;
+  float: right;
+  padding-right: 20px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.englishparagraph {
+  font-size: 1em;
+  width: 47%;
+  float: left;
+  direction: ltr;
+  padding-left: 20px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.englishparagraph_negativ {
+  font-size: 1em;
+  color: #f9f9f9;
+  background-color: #000000;
+  width: 47%;
+  float: left;
+  direction: ltr;
+  padding-left: 20px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.rightbox {
+  width: 60%;
+  padding-right: 20px;
+  padding-left: 5px;
+  float: right;
+  margin-left: 10px;
+  margin-bottom: 0px;
+  min-width: 0px;
+  background-color: #f7f7f7;
+}
+
+.titelbox {
+  width: 60%;
+  padding-right: 25px;
+  padding-left: 0px;
+  float: right;
+  margin-left: 10px;
+  margin-bottom: 0px;
+  min-width: 0px;
+  background-color: #d5d5d5;
+  color: #4b4b4b;
+}
+
+.lefttbox {
+  padding-right: 20px;
+  padding-left: 4px;
+  float: right;
+  margin-bottom: 10px;
+  min-width: 0px;
+}
+
+.alphabet {
+  width: 35%;
+  float: left;
+  font-size: 20em;
+  text-align: center;
+  font-weight: 700;
+  color: #999999;
+}
+
+.alphabet2 {
+  width: 35%;
+  float: left;
+  direction: ltr;
+  font-size: 1.6em;
+  text-align: left;
+  font-weight: 600;
+  color: #333333;
+  margin-top: 100px;
+}
+
+.ss01 {
+  -moz-font-feature-settings: "ss01";
+  -webkit-font-feature-settings: "ss01";
+  font-feature-settings: "ss01";
+}
+
+.logo {
+  width: 50px;
+}
+#payeshMap {
+  width: 100%;
+  height: 57vw;
+}
+#stacksMap {
+  width: 100%;
+  height: 57vw;
+}
+.pmBarCharts {
+  width: "70%";
+  height: "50vh";
+  min-height: 100;
+  min-width: 300;
+}
+.carousel-caption {
+  top: 0;
+  bottom: auto;
+  width: fit-content;
+  margin: auto;
+}
+.customNavLink {
+  text-decoration: none;
+  color: #ffffff;
+}
+.costumNavLink:hover {
+  color: #d8860a;
+  font-size: xx-large;
+}
+
+.popupText {
+  font-size: larger;
+}
+
+.leaflet-popup-content-wrapper {
+  max-width: none !important; /* Remove max-width limit */
+  min-width: 250px; /* Optional: set a sensible min width */
+  white-space: nowrap; /* Prevent line breaks inside, if desired */
+}
+
+.customLinkUnderlineOnHover:hover {
+  text-decoration: underline;
+}
+.timePicker {
+  background-color: #ffffff;
+  color: #000000;
+}
+.dashboardLink {
+  text-decoration: none;
+}
+.dashboardLink:hover {
+  color: blue;
+  cursor: pointer;
+}
+.dashboardLink:active {
+  color: black;
+  cursor: pointer;
+}
+/* Ensure the dropdown opens on hover */
+.dropdown:hover .dropdown-menu {
+  display: block;
+  opacity: 1;
+  visibility: visible;
+  margin-top: 0; /* Remove the margin to eliminate the gap */
+}
+
+/* Add a small delay to improve the user experience */
+.dropdown-menu {
+  display: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease-in-out, visibility 0.2s ease-in-out;
+  margin-top: 0; /* Ensure no margin on the dropdown menu */
+}
+.custom-not-active-link:active {
+  background-color: #212529;
+  color: white;
+}
+
+.custom-active-link {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  -webkit-box-shadow: none !important; /* For Safari */
+}
+
+.custom-active-link:hover,
+.custom-active-link:focus,
+.custom-active-link:active,
+.nav-link.custom-active-link:hover,
+.nav-link.custom-active-link:focus,
+.nav-link.custom-active-link:active {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  -webkit-box-shadow: none !important; /* For Safari */
+}
+
+.custom-nav-tabs {
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+}
+
+.custom-nav-item {
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+}
+.chart-container {
+  position: relative;
+  width: 100%; /* Ensure it takes the full width */
+  height: 90vh;
+}

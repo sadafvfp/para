@@ -1,0 +1,2 @@
+class AQMSRetryException(Exception):
+    pass

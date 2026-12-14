@@ -1,0 +1,9 @@
+ERROR 2026-05-03 09:15:38,202 Internal Server Error: /aqs/OSPL
+Traceback (most recent call last):
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/www/wwwroot/para-payesh/4d49ed67e56292ce1e2a7a1fceb0df0c_venv/lib/python3.10/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/www/wwwroot/para-payesh/payesh/views.py", line 526, in get_OSPL_new
+    name = int(request.GET.get("name"))
+TypeError: int() argument must be a string, a bytes-like object or a real number, not 'NoneType'
