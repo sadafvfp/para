@@ -157,13 +157,14 @@ class DeviceInfoAdmin(admin.ModelAdmin):
         "is_test",
         "is_kit",
         "is_opm",
+        "interpolate",
         "is_aqms",
         "aqms_id",
         "aqms_credentails",
         "user",
     )
     search_fields = ('device', 'device_id', 'stationName', 'is_opm','province','city','aqms_id',)
-    list_filter = ('is_opm','is_aqms',"aqms_credentails",'is_test','is_kit','device',)
+    list_filter = ('is_opm','interpolate','is_aqms',"aqms_credentails",'is_test','is_kit','device',)
 
 class TrackAQMSAdmin(admin.ModelAdmin):
     list_display = (

@@ -57,7 +57,7 @@ class PublicBaseAirDeviceListAPIView(ListAPIView):
     def get_model(self):
         if self.model:
             return self.model
-        device_type = self.device_info.device_type_id
+        device_type = self.device_info.device_type
         return apps.get_model("device", f"{device_type}{self.model_name_granularity}")
 
     @cached_property

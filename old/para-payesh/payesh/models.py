@@ -29,6 +29,7 @@ class DeviceInfo(models.Model):
     is_test= models.BooleanField()
     is_opm= models.BooleanField(default=False)
     is_active =  models.BooleanField(default=True)
+    interpolate = models.BooleanField(default=True)
     is_aqms_pending = models.BooleanField(default=False)
     is_aqms = models.BooleanField(default=False,db_index= True)
     aqms_id = models.IntegerField(null = True, blank = True)

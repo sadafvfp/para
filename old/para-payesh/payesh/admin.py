@@ -280,13 +280,14 @@ class DeviceInfoAdmin(ExcelExportMixin,admin.ModelAdmin):
         "is_aqms",
         "is_aqms_pending",
         "is_active",
+        "interpolate",
         "aqms_id",
         "aqms_credentails",
         "user",
         
     )
     search_fields = ('device', 'device_id', 'stationName', 'is_opm','province','city','aqms_id',)
-    list_filter = ('is_opm','is_aqms',"is_aqms_pending","aqms_credentails",'is_test','is_kit','device',"is_active")
+    list_filter = ('is_opm','interpolate','is_aqms',"is_aqms_pending","aqms_credentails",'is_test','is_kit','device',"is_active")
     export_default_fields = ['province', 'city', 'stationName','latitude','longitude']
 
 

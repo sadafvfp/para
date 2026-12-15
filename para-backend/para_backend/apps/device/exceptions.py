@@ -1,5 +1,5 @@
-from rest_framework.exceptions import APIException
 from rest_framework import status
+from rest_framework.exceptions import APIException
 
 
 class DataDropped(APIException):
@@ -9,10 +9,16 @@ class DataDropped(APIException):
 
 
 class MunicipalityAPIError(Exception):
-    """Raised when the municipality forwarding call fails in a retryable way
-    (network error, timeout, 5xx). Non-retryable 4xx responses should NOT
-    raise this — see MunicipalityForwardingService.forward below."""
+    """Retryable upstream error (network error, timeout, 5xx) when forwarding to municipality."""
 
     def __init__(self, message, status_code=None):
         super().__init__(message)
         self.status_code = status_code
+
+
+class UnsupportedMunicipalityDevice(Exception):
+    """Raised when municipality forwarding is enabled on a device type with no formatter."""
+
+
+class ContinuousAggregateRefreshBusy(Exception):
+    """Raised when another worker already holds the CAGG refresh lock for the same target."""

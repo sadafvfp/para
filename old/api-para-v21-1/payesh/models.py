@@ -19,6 +19,7 @@ class DeviceInfo(models.Model):
     is_kit=models.BooleanField(default=False)
     is_test= models.BooleanField()
     is_opm= models.BooleanField(default=False)
+    interpolate = models.BooleanField(default=True)
     is_aqms = models.BooleanField(default=False,db_index= True)
     aqms_id = models.IntegerField(null = True, blank = True)
     user= models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=True,db_index=True)

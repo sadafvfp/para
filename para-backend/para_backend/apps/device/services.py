@@ -1,43 +1,83 @@
+from datetime import timedelta
+import hashlib
 import json
 import logging
-import time
 import uuid
-from datetime import timedelta
+
+from django.conf import settings
 from django.core.cache import cache
 from django.core.serializers.json import DjangoJSONEncoder
-from django.db import connection, IntegrityError, transaction
-from django.db.models import Min, Max, Q
-from django.conf import settings
-from django.apps import apps
+from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
-from rest_framework.exceptions import ValidationError
 import requests
+from rest_framework.exceptions import ValidationError
 
-
-from ..device.models import (
-    DeviceStatus,
-    DataStatus,
-    Device,
-    LatestData,
-    SubDevice,
-    Granularity,
-    TYPES_BY_CATEGORY,
+from .calibration import apply_device_calibration
+from .constants import (
+    BATCH_ACK_TTL_SECONDS,
+    BULK_INSERT_BATCH_SIZE,
+    CAGG_FALLBACK_COUNTDOWN,
+    CAGG_LOCK_TTL_SECONDS,
+    CAGG_MIN_AGE,
+    CAGG_WINDOW_TTL_SECONDS,
+    DEFAULT_MIN_GAP_MAP,
+)
+from .exceptions import (
+    ContinuousAggregateRefreshBusy,
+    DataDropped,
+    MunicipalityAPIError,
 )
 from .formatters import MunicipalityFormatter
-from .calibration import apply_device_calibration
-from .exceptions import DataDropped, MunicipalityAPIError
-from .constants import DEFAULT_SENSOR_THRESHOLD, DEFAULT_MIN_GAP_MAP
-from .utils import match_time_format, check_threshold
+from .models import (
+    DataStatus,
+    Device,
+    DeviceStatus,
+    Granularity,
+    LatestData,
+    SubDevice,
+)
+from .registry import DeviceSpec, get_device_spec
+from .sensor_codes import has_sensor_error
+from .utils import (
+    THREE_MINUTE_INTERVAL,
+    check_threshold,
+    match_time_format,
+    normalize_three_minute_datetime,
+)
 
 logger = logging.getLogger(__name__)
 
-BATCH_ACK_TTL_SECONDS = 15 * 60  # 15 minutes for duplicate retry fast-path
-CAGG_WINDOW_TTL_SECONDS = 2 * 60 * 60  # 2 hours for rolling CAGG window state
-CAGG_MIN_AGE = timedelta(
-    hours=1
-)  # Only refresh CAGG if oldest healthy record >= 1h old
-CAGG_FALLBACK_COUNTDOWN = 5 * 60  # 5 minutes fallback if last batch never arrives
+
+def _split_latest_owner(device_info):
+    """Return (device, sub_device) where ``device`` is always the main/parent Device."""
+    if isinstance(device_info, SubDevice):
+        return device_info.parent, device_info
+    return device_info, None
+
+
+def _build_identity_kwargs(device_info):
+    if isinstance(device_info, SubDevice):
+        return {
+            "parent_device_id": device_info.parent.device_id,
+            "parent_device_type": device_info.parent.device_type,
+        }
+    return {"device_id": device_info.device_id}
+
+
+def _owner_cache_key(device_info):
+    if isinstance(device_info, SubDevice):
+        return f"{device_info.parent.device_type}:{device_info.parent.device_id}"
+    return str(device_info.device_id)
+
+
+def _extract_identity_from_payload(spec: DeviceSpec, payload: dict):
+    if spec.is_sub_device:
+        return {
+            "parent_device_id": payload["parent_device_id"],
+            "parent_device_type": payload["parent_device_type"],
+        }
+    return {"device_id": payload["device_id"]}
 
 
 class InfoService:
@@ -64,11 +104,18 @@ class InfoService:
         )
 
     @staticmethod
+    def resolve_owner(spec: DeviceSpec, *, device_id, parent_device_type=None):
+        if spec.is_sub_device:
+            return InfoService.get_sub_device(
+                parent_device_type=parent_device_type,
+                parent_device_id=device_id,
+                sub_device_type=spec.code,
+            )
+        return InfoService.get_device(spec.code, device_id)
+
+    @staticmethod
     def get_device_by_category_slug(category, slug):
-        return Device.objects.filter(
-            device_type__in=TYPES_BY_CATEGORY.get(category, []),
-            slug=slug,
-        ).first()
+        return Device.objects.filter(category=category, slug=slug).first()
 
 
 class LatestDataService:
@@ -76,23 +123,14 @@ class LatestDataService:
     @transaction.atomic
     def try_accept_and_store(device_info, status, payload, min_gap):
         """
+        Rate-limit gate and latest-reading updater for online ingestion.
         Returns (accepted, prev_created_datetime, prev_data).
-        prev_* are the reading this one is replacing, or (None, None) if
-        there wasn't one (device's first reading) or it was rejected.
         """
-        if isinstance(device_info, SubDevice):
-            device, sub_device = device_info.parent, device_info
-        else:
-            device, sub_device = device_info, None
-        payload = payload.copy()
-        new_datetime = payload.pop("created_datetime")
+        device, sub_device = _split_latest_owner(device_info)
+        data = payload.copy()
+        new_datetime = data.pop("created_datetime")
         cutoff = new_datetime - min_gap
-        # owner_field = "sub_device" if isinstance(device_info, SubDevice) else "device"
-        # lookup = {
-        #     owner_field: device_info,
-        #     "status": status,
-        #     "granularity": Granularity.THREE_MINUTE,
-        # }
+
         lookup = {
             "device": device,
             "sub_device": sub_device,
@@ -102,63 +140,58 @@ class LatestDataService:
         try:
             row, created = LatestData.objects.select_for_update().get_or_create(
                 **lookup,
-                defaults={"created_datetime": new_datetime, "data": payload},
+                defaults={"created_datetime": new_datetime, "data": data},
             )
         except IntegrityError:
-            # Two concurrent first-readings for the same device both missed
-            # the get() (select_for_update can't lock a row that doesn't
-            # exist yet) and both tried to insert. The loser lands here —
-            # fetch the row the winner created and fall through to the
-            # normal update path.
+            # Concurrent first-reading race: the winner inserted the row; lock and re-check.
             row = LatestData.objects.select_for_update().get(**lookup)
             created = False
+
         if created:
             return True, None, None
 
         if row.created_datetime is not None and row.created_datetime > cutoff:
-            return False, None, None  # too soon, reject — unchanged behavior
+            return False, None, None
 
         prev_datetime, prev_data = row.created_datetime, row.data
-        row.created_datetime, row.data = new_datetime, payload
+        row.created_datetime, row.data = new_datetime, data
         row.save(update_fields=["created_datetime", "data"])
         return True, prev_datetime, prev_data
 
     @staticmethod
-    def upsert_latest_pair_if_newer(
-        device_id, latest_h_record=None, latest_s_record=None
-    ):
+    def upsert_latest_if_newer(device_info, spec: DeviceSpec, records_by_status: dict):
         """
-        Updates LatestData for both Healthy (PRODUCTION) and Suspicious (SUSPICIOUS)
-        in a SINGLE SQL query using ON CONFLICT DO UPDATE ... WHERE EXCLUDED.created_datetime > device_latest.created_datetime.
-        Older historical batches will never overwrite newer LatestData rows.
+        Atomically upsert LatestData rows for each status present in ``records_by_status``
+        using PostgreSQL ON CONFLICT DO UPDATE ... WHERE EXCLUDED.created_datetime > existing.
+        Older historical batches will never overwrite newer LatestData entries.
         """
-        candidates = []
-        if latest_h_record is not None:
-            candidates.append((DataStatus.PRODUCTION, latest_h_record))
-        if latest_s_record is not None:
-            candidates.append((DataStatus.SUSPICIOUS, latest_s_record))
-
+        candidates = [
+            (data_status, rec)
+            for data_status, rec in records_by_status.items()
+            if rec is not None
+        ]
         if not candidates:
             return
 
+        device, sub_device = _split_latest_owner(device_info)
+        identity = _build_identity_kwargs(device_info)
         values_sql = []
         params = []
+
         for data_status, rec in candidates:
             dt = rec["created_datetime"]
-            payload_data = {
-                "device_id": device_id,
-                "pm10": rec["pm10"],
-                "pm25": rec["pm25"],
-                "temperature": rec["temperature"],
-                "humidity": rec["humidity"],
-                "flow": rec.get("flow"),
-                "error_code": rec.get("error_code"),
-                "status": int(data_status),
-            }
-            values_sql.append("(%s, %s, %s, %s, %s::jsonb)")
+            payload_data = {**identity}
+            for field in spec.measurement_fields:
+                if field in rec:
+                    payload_data[field] = rec[field]
+            if "error_code" in rec:
+                payload_data["error_code"] = rec["error_code"]
+
+            values_sql.append("(%s, %s, %s, %s, %s, %s::jsonb)")
             params.extend(
                 [
-                    device_id,
+                    device.pk,
+                    sub_device.pk if sub_device is not None else None,
                     int(data_status),
                     int(Granularity.THREE_MINUTE),
                     dt,
@@ -166,15 +199,31 @@ class LatestDataService:
                 ]
             )
 
-        sql = f"""
-            INSERT INTO device_latest (deviceinfo_id, status, granularity, created_datetime, data)
-            VALUES {", ".join(values_sql)}
-            ON CONFLICT (deviceinfo_id, status, granularity)
-            DO UPDATE SET
+        if sub_device is None:
+            conflict_target = "(device_id, status, granularity) WHERE sub_device_id IS NULL"
+            update_clause = """
                 created_datetime = EXCLUDED.created_datetime,
                 data = EXCLUDED.data
-            WHERE device_latest.created_datetime IS NULL
-               OR EXCLUDED.created_datetime > device_latest.created_datetime;
+            """
+        else:
+            conflict_target = (
+                "(sub_device_id, status, granularity) WHERE sub_device_id IS NOT NULL"
+            )
+            update_clause = """
+                device_id = EXCLUDED.device_id,
+                created_datetime = EXCLUDED.created_datetime,
+                data = EXCLUDED.data
+            """
+
+        sql = f"""
+            INSERT INTO device_latestdata (
+                device_id, sub_device_id, status, granularity, created_datetime, data
+            )
+            VALUES {", ".join(values_sql)}
+            ON CONFLICT {conflict_target}
+            DO UPDATE SET {update_clause}
+            WHERE device_latestdata.created_datetime IS NULL
+               OR EXCLUDED.created_datetime > device_latestdata.created_datetime;
         """
         with connection.cursor() as cursor:
             cursor.execute(sql, params)
@@ -182,77 +231,106 @@ class LatestDataService:
 
 class MunicipalityForwardingService:
     @staticmethod
+    def _build_url(device_type):
+        base_url = getattr(settings, "SHRZ_MUNICIPALITY_API_BASE_URL", "")
+        if base_url:
+            return f"{base_url.rstrip('/')}/{device_type}/"
+        return settings.SHRZ_MUNICIPALITY_API_URL
+
+    @staticmethod
     def forward(device_type, payload):
         formatter = MunicipalityFormatter.get(device_type)
-        header = settings.SHRZ_MUNICIPALITY_AUTH_TOKEN
-        headers = {"Authorization": f"Api-Key {header}"}
-        payload = payload.copy()  # create a new dictionary
-        payload.pop("created_datetime", None)
-        body = formatter.format(payload)
-        try:
-            response = requests.post(
-                settings.SHRZ_MUNICIPALITY_API_URL,
-                json=body,
-                timeout=settings.SHRZ_MUNICIPALITY_API_TIMEOUT,
-                headers=headers,
-            )
+        token = settings.SHRZ_MUNICIPALITY_AUTH_TOKEN
+        headers = {"Authorization": f"Api-Key {token}"}
+        body_payload = payload.copy()
+        body_payload.pop("created_datetime", None)
+        body = formatter.format(body_payload)
 
+        url = MunicipalityForwardingService._build_url(device_type)
+        timeout = settings.SHRZ_MUNICIPALITY_API_TIMEOUT
+        verify_ssl = getattr(settings, "SHRZ_MUNICIPALITY_VERIFY_SSL", True)
+        method = getattr(settings, "SHRZ_MUNICIPALITY_HTTP_METHOD", "POST").upper()
+
+        try:
+            if method == "GET":
+                response = requests.get(
+                    url,
+                    params=body,
+                    timeout=timeout,
+                    headers=headers,
+                    verify=verify_ssl,
+                )
+            else:
+                response = requests.post(
+                    url,
+                    json=body,
+                    timeout=timeout,
+                    headers=headers,
+                    verify=verify_ssl,
+                )
             response.raise_for_status()
         except requests.exceptions.HTTPError as exc:
             status_code = exc.response.status_code if exc.response is not None else None
             if status_code and 400 <= status_code < 500:
-                raise  # let it fail the task without retry (don't wrap as MunicipalityAPIError)
+                raise
             raise MunicipalityAPIError(str(exc), status_code=status_code) from exc
         except requests.exceptions.RequestException as exc:
-            # network error / timeout / connection reset -> worth retrying
             raise MunicipalityAPIError(str(exc)) from exc
 
 
 class IngestionService:
+    @staticmethod
+    def classify_status(device_info, data, thresholds):
+        if device_info.status == DeviceStatus.TEST:
+            return DataStatus.TEST
+
+        if device_info.status == DeviceStatus.PRODUCTION:
+            if has_sensor_error(data.get("error_code")):
+                return DataStatus.SUSPICIOUS
+            for key, value in data.items():
+                valid_range = thresholds.get(key)
+                if (
+                    valid_range is not None
+                    and value is not None
+                    and not check_threshold(value, valid_range)
+                ):
+                    return DataStatus.SUSPICIOUS
+            return DataStatus.PRODUCTION
+
+        raise ValidationError(f"Unhandled device status: {device_info.status}")
 
     @staticmethod
     def prepare_reading(
-        device_info, validated_data, min_gap_map=None, sensor_threshold=None
+        device_info,
+        validated_data,
+        *,
+        spec: DeviceSpec | None = None,
+        min_gap_map=None,
+        sensor_threshold=None,
     ):
-        validated_data = apply_device_calibration(device_info, validated_data)
-        validated_data["created_datetime"] = timezone.localtime(timezone.now())
+        calibrated = apply_device_calibration(device_info, validated_data)
+        calibrated["created_datetime"] = timezone.localtime(timezone.now())
+        calibrated.update(_build_identity_kwargs(device_info))
 
-        validated_data["device_id"] = (
-            device_info.pk
-            if isinstance(device_info, SubDevice)
-            else device_info.device_id
+        base_min_gap = spec.min_gap_map if spec is not None else DEFAULT_MIN_GAP_MAP
+        effective_min_gap_map = {**base_min_gap, **(min_gap_map or {})}
+
+        if sensor_threshold is not None:
+            thresholds = dict(sensor_threshold)
+        elif spec is not None:
+            thresholds = dict(spec.thresholds)
+        else:
+            thresholds = {}
+
+        data_status = IngestionService.classify_status(
+            device_info, calibrated, thresholds
         )
-
-        min_gap_map = {**DEFAULT_MIN_GAP_MAP, **(min_gap_map or {})}
-
-        if device_info.status == DeviceStatus.TEST:
-            data_status = DataStatus.TEST
-            return IngestionService._handle_bucket(
-                device_info,
-                validated_data,
-                data_status,
-                min_gap_map[data_status],
-            )
-
-        if device_info.status == DeviceStatus.PRODUCTION:
-            thresholds = {**DEFAULT_SENSOR_THRESHOLD, **(sensor_threshold or {})}
-            data_status = DataStatus.PRODUCTION
-            for k, v in validated_data.items():
-                threshold = thresholds.get(k)
-                if threshold and v is not None and not check_threshold(v, threshold):
-                    data_status = DataStatus.SUSPICIOUS
-                    break
-
-            result = IngestionService._handle_bucket(
-                device_info,
-                validated_data,
-                data_status,
-                min_gap_map[data_status],
-            )
-
-            return result
-
-        raise ValidationError(f"Unhandled device status: {device_info.status}")
+        return IngestionService._handle_bucket(
+            device_info,
+            calibrated,
+            data_status,
+            effective_min_gap_map[data_status],
+        )
 
     @staticmethod
     def _handle_bucket(device_info, validated_data, data_status, min_gap):
@@ -267,22 +345,96 @@ class IngestionService:
         return validated_data
 
 
+class ContinuousAggregateService:
+    @staticmethod
+    def _lock_key(device_code):
+        return f"cagg_lock:{device_code}"
+
+    @classmethod
+    def refresh_for_device(cls, device_code, start, end):
+        spec = get_device_spec(device_code)
+        if not spec.cagg_views:
+            return
+
+        lock_key = cls._lock_key(spec.code)
+        token = uuid.uuid4().hex
+        acquired = True
+        try:
+            acquired = cache.add(lock_key, token, timeout=CAGG_LOCK_TTL_SECONDS)
+        except Exception:
+            logger.warning(
+                "Cache unavailable acquiring CAGG lock for %s; proceeding without lock.",
+                spec.code,
+            )
+
+        if not acquired:
+            raise ContinuousAggregateRefreshBusy(
+                f"CAGG refresh already in progress for {spec.code}"
+            )
+
+        try:
+            if connection.in_atomic_block:
+                raise RuntimeError(
+                    "refresh_continuous_aggregate cannot run inside an atomic transaction."
+                )
+            # TimescaleDB refresh_continuous_aggregate only refreshes buckets completely
+            # contained inside [window_start, window_end). Expanding each view's window
+            # by +/- one bucket width guarantees every bucket touched by [start, end]
+            # (including single-record batches and custom origins) is refreshed.
+            effective_end = max(end, start)
+            with connection.cursor() as cursor:
+                for view_name, bucket_width in spec.cagg_views:
+                    cursor.execute(
+                        "CALL refresh_continuous_aggregate(%s, %s, %s);",
+                        [view_name, start - bucket_width, effective_end + bucket_width],
+                    )
+        finally:
+            try:
+                if cache.get(lock_key) == token:
+                    cache.delete(lock_key)
+            except Exception:
+                logger.warning("Failed to release CAGG lock for %s", spec.code)
+
+
 class HistoryDataService:
     @staticmethod
     def store_reading(
-        device_type,
+        device_code,
         interpolate,
         data_status,
         validated_data,
         prev_dt=None,
         prev_data=None,
-        interval=timedelta(minutes=3),
+        interval=THREE_MINUTE_INTERVAL,
         max_gap=timedelta(hours=4),
     ):
-        model = apps.get_model("device", device_type)
-        rows = [model(status=data_status, is_interpolated=False, **validated_data)]
+        spec = get_device_spec(device_code)
+        model = spec.model
+        identity = _extract_identity_from_payload(spec, validated_data)
 
-        if data_status == DataStatus.PRODUCTION and prev_dt is not None and interpolate:
+        measurement_kwargs = {
+            field: validated_data.get(field)
+            for field in spec.measurement_fields
+            if field in validated_data
+        }
+        rows = [
+            model(
+                created_datetime=validated_data["created_datetime"],
+                status=data_status,
+                error_code=validated_data.get("error_code"),
+                is_interpolated=False,
+                **identity,
+                **measurement_kwargs,
+            )
+        ]
+
+        if (
+            data_status == DataStatus.PRODUCTION
+            and prev_dt is not None
+            and prev_data is not None
+            and interpolate
+            and spec.supports_interpolation
+        ):
             new_dt = validated_data["created_datetime"]
             start = match_time_format(prev_dt, interval)
             end = match_time_format(new_dt, interval)
@@ -290,192 +442,262 @@ class HistoryDataService:
             if interval < gap < max_gap:
                 rows = (
                     HistoryDataService._interpolate(
-                        model, prev_data, validated_data, start, end, interval
+                        spec, identity, prev_data, validated_data, start, end, interval
                     )
                     + rows
                 )
 
-        model.objects.bulk_create(rows, ignore_conflicts=True)
-
-    @staticmethod
-    def latest_production_data_date(model, device_id):
-        return (
-            model.objects.filter(status=DataStatus.PRODUCTION, device_id=device_id)
-            .latest()
-            .created_datetime
+        model.objects.bulk_create(
+            rows, batch_size=BULK_INSERT_BATCH_SIZE, ignore_conflicts=True
         )
 
     @staticmethod
-    def _insert_interpolated_data(model, interpolated_queryset):
-        if interpolated_queryset:
-            # i don't know if it's ok or not
-            model.objects.create(**interpolated_queryset)
-
-    @staticmethod
-    def _interpolate(model, prev_data, new_data, start, end, interval):
-        ignore = {
-            "created_datetime",
-            "device_id",
-            "status",
-            "is_interpolated",
-            "device",
-        }
+    def _interpolate(spec: DeviceSpec, identity, prev_data, new_data, start, end, interval):
+        """
+        Linearly interpolate ONLY numeric measurement fields defined on ``spec``.
+        Metadata fields such as ``error_code``, ``status``, and identifiers are never interpolated.
+        """
         numeric_fields = [
-            k
-            for k in new_data
-            if k not in ignore
-            and k in prev_data
-            and isinstance(new_data[k], (int, float))
-            and isinstance(prev_data[k], (int, float))
+            field
+            for field in spec.measurement_fields
+            if field in new_data
+            and field in prev_data
+            and isinstance(new_data[field], (int, float))
+            and not isinstance(new_data[field], bool)
+            and isinstance(prev_data[field], (int, float))
+            and not isinstance(prev_data[field], bool)
         ]
+        if not numeric_fields:
+            return []
+
         gap = end - start
         n_steps = int(gap // interval)
         rows = []
-        for i in range(1, n_steps):
-            t = start + interval * i
-            frac = (t - start) / gap
+        for step in range(1, n_steps):
+            ts = start + interval * step
+            frac = (ts - start) / gap
             values = {
-                k: prev_data[k] + (new_data[k] - prev_data[k]) * frac
-                for k in numeric_fields
+                field: prev_data[field] + (new_data[field] - prev_data[field]) * frac
+                for field in numeric_fields
             }
             rows.append(
-                model(
-                    device_id=new_data["device_id"],
+                spec.model(
+                    created_datetime=ts,
                     status=DataStatus.PRODUCTION,
+                    error_code=None,
                     is_interpolated=True,
-                    created_datetime=t,
+                    **identity,
                     **values,
                 )
             )
         return rows
 
     @staticmethod
-    def _batch_cache_key(device_id, total_batch, batch_id, data_h, data_s):
-        first_h = data_h[0]["created_datetime"].isoformat() if data_h else "none"
-        last_h = data_h[-1]["created_datetime"].isoformat() if data_h else "none"
-        first_s = data_s[0]["created_datetime"].isoformat() if data_s else "none"
-        last_s = data_s[-1]["created_datetime"].isoformat() if data_s else "none"
-        return (
-            f"ospm_batch:{device_id}:{total_batch}:{batch_id}:"
-            f"h({first_h}..{last_h}):s({first_s}..{last_s})"
-        )
+    def _batch_cache_key(spec: DeviceSpec, owner_key, total_batch, batch_id, data_h, data_s):
+        digest_payload = {
+            "h": [
+                (
+                    rec["created_datetime"].isoformat(),
+                    rec.get("error_code"),
+                    *(rec.get(f) for f in spec.measurement_fields),
+                )
+                for rec in data_h
+            ],
+            "s": [
+                (
+                    rec["created_datetime"].isoformat(),
+                    rec.get("error_code"),
+                    *(rec.get(f) for f in spec.measurement_fields),
+                )
+                for rec in data_s
+            ],
+        }
+        digest = hashlib.sha256(
+            json.dumps(digest_payload, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()[:16]
+        return f"batch_ack:{spec.code}:{owner_key}:{total_batch}:{batch_id}:{digest}"
+
+    @staticmethod
+    def _cagg_window_key(device_code, owner_key):
+        return f"cagg_win:{device_code}:{owner_key}"
+
+    @staticmethod
+    def _resolve_batch_record_status(device_info, bucket_name, error_code):
+        if device_info.status == DeviceStatus.TEST:
+            return DataStatus.TEST
+        if bucket_name == "data_s":
+            return DataStatus.SUSPICIOUS
+        if has_sensor_error(error_code):
+            return DataStatus.SUSPICIOUS
+        return DataStatus.PRODUCTION
 
     @classmethod
-    def process_batch(cls, device_info, validated_payload):
-        device_id = device_info.device_id
+    def _find_existing_buckets(cls, spec: DeviceSpec, identity, timestamps):
+        """
+        Return the set of 3-minute floored timestamps that already exist in the DB
+        within [min(timestamps), max(timestamps) + 3m) so batch backfills do not create
+        duplicate readings in the same 3-minute bucket as unfloored online rows.
+        """
+        if not timestamps:
+            return set()
+        window_start = min(timestamps)
+        window_end = max(timestamps) + THREE_MINUTE_INTERVAL
+        existing_dts = (
+            spec.model.objects.filter(
+                **identity,
+                created_datetime__gte=window_start,
+                created_datetime__lt=window_end,
+            ).values_list("created_datetime", flat=True)
+        )
+        return {normalize_three_minute_datetime(dt) for dt in existing_dts}
+
+    @classmethod
+    def process_batch(cls, spec: DeviceSpec, device_info, validated_payload):
+        owner_key = _owner_cache_key(device_info)
+        identity = _build_identity_kwargs(device_info)
         total_batch = validated_payload["total_batch"]
         batch_id = validated_payload["batch_id"]
         data_h = validated_payload.get("data_h") or []
         data_s = validated_payload.get("data_s") or []
 
         batch_key = cls._batch_cache_key(
-            device_id, total_batch, batch_id, data_h, data_s
+            spec, owner_key, total_batch, batch_id, data_h, data_s
         )
-        # 1. Fast-path check in Redis if this exact batch was already committed
         try:
             if cache.get(batch_key):
                 return {
                     "status": "ok",
-                    "device_id": device_id,
+                    "device_type": spec.code,
+                    **identity,
                     "batch_id": batch_id,
                     "total_batch": total_batch,
                     "duplicate_batch": True,
                     "received_h": len(data_h),
                     "received_s": len(data_s),
+                    "inserted": 0,
+                    "overlap_skipped": len(data_h) + len(data_s),
                 }
         except Exception:
             logger.warning(
-                "Redis unavailable during batch check for device %s", device_id
+                "Cache unavailable during batch dedup check for %s (%s)",
+                spec.code,
+                owner_key,
             )
 
-        # 2. Build combined OSPM model instances for a single bulk INSERT ... ON CONFLICT DO NOTHING
-        ospm_objects = []
-        for item in data_h:
-            ospm_objects.append(
-                OSPM(
-                    device_id=device_id,
-                    created_datetime=item["created_datetime"],
-                    pm10=item["pm10"],
-                    pm25=item["pm25"],
-                    temperature=item["temperature"],
-                    humidity=item["humidity"],
-                    flow=item.get("flow"),
-                    error_code=item.get("error_code"),
-                    status=DataStatus.PRODUCTION,
+        prepared_records = []
+        for bucket_name, items in (("data_h", data_h), ("data_s", data_s)):
+            for raw_item in items:
+                item = (
+                    apply_device_calibration(device_info, raw_item)
+                    if spec.apply_batch_calibration
+                    else dict(raw_item)
                 )
-            )
-        for item in data_s:
-            ospm_objects.append(
-                OSPM(
-                    device_id=device_id,
-                    created_datetime=item["created_datetime"],
-                    pm10=item["pm10"],
-                    pm25=item["pm25"],
-                    temperature=item["temperature"],
-                    humidity=item["humidity"],
-                    flow=item.get("flow"),
-                    error_code=item.get("error_code"),
-                    status=DataStatus.SUSPICIOUS,
+                row_status = cls._resolve_batch_record_status(
+                    device_info, bucket_name, item.get("error_code")
                 )
-            )
+                prepared_records.append((row_status, item))
 
-        latest_h = data_h[-1] if data_h else None
-        latest_s = data_s[-1] if data_s else None
+        all_timestamps = [item["created_datetime"] for _, item in prepared_records]
+        latest_by_status = {}
+        production_timestamps = []
 
-        # 3. Single atomic transaction for both device_ospm and device_latest
         with transaction.atomic():
-            OSPM.objects.bulk_create(ospm_objects, ignore_conflicts=True)
-            LatestDataService.upsert_latest_pair_if_newer(
-                device_id=device_id,
-                latest_h_record=latest_h,
-                latest_s_record=latest_s,
+            existing_buckets = cls._find_existing_buckets(spec, identity, all_timestamps)
+
+            model_instances = []
+            overlap_skipped = 0
+            for row_status, item in prepared_records:
+                if item["created_datetime"] in existing_buckets:
+                    overlap_skipped += 1
+                    continue
+                measurement_kwargs = {
+                    field: item.get(field)
+                    for field in spec.measurement_fields
+                    if field in item
+                }
+                model_instances.append(
+                    spec.model(
+                        created_datetime=item["created_datetime"],
+                        status=row_status,
+                        error_code=item.get("error_code"),
+                        is_interpolated=False,
+                        **identity,
+                        **measurement_kwargs,
+                    )
+                )
+                current_latest = latest_by_status.get(row_status)
+                if (
+                    current_latest is None
+                    or item["created_datetime"] > current_latest["created_datetime"]
+                ):
+                    latest_by_status[row_status] = item
+                if row_status == DataStatus.PRODUCTION:
+                    production_timestamps.append(item["created_datetime"])
+
+            if model_instances:
+                spec.model.objects.bulk_create(
+                    model_instances,
+                    batch_size=BULK_INSERT_BATCH_SIZE,
+                    ignore_conflicts=True,
+                )
+
+            LatestDataService.upsert_latest_if_newer(
+                device_info=device_info,
+                spec=spec,
+                records_by_status=latest_by_status,
             )
+
             transaction.on_commit(
                 lambda: cls._post_commit_hooks(
-                    device_id=device_id,
+                    spec=spec,
+                    owner_key=owner_key,
                     batch_key=batch_key,
                     batch_id=batch_id,
                     total_batch=total_batch,
-                    data_h=data_h,
-                    data_s=data_s,
+                    production_timestamps=production_timestamps,
                 )
             )
 
         return {
             "status": "ok",
-            "device_id": device_id,
+            "device_type": spec.code,
+            **identity,
             "batch_id": batch_id,
             "total_batch": total_batch,
             "duplicate_batch": False,
             "received_h": len(data_h),
             "received_s": len(data_s),
+            "inserted": len(model_instances),
+            "overlap_skipped": overlap_skipped,
         }
 
     @classmethod
     def _post_commit_hooks(
-        cls, device_id, batch_key, batch_id, total_batch, data_h, data_s=None
+        cls,
+        *,
+        spec: DeviceSpec,
+        owner_key,
+        batch_key,
+        batch_id,
+        total_batch,
+        production_timestamps,
     ):
-        """
-        Runs strictly AFTER PostgreSQL commits the transaction:
-        1. Marks batch_key in Redis so retries short-circuit safely.
-        2. Tracks rolling [min_ts, max_ts] for healthy data (data_h) and triggers
-           CAGG refresh on the last batch (or schedules a 5-min fallback timer
-           if the last batch never arrives).
-        3. Tracks distinct local dates for CSV-exportable records (data_h / data_s)
-           and triggers historical daily CSV export on the last batch (or schedules
-           a fallback flush timer if the upload is interrupted).
-        """
         from .tasks import (
-            refresh_ospm_continuous_aggregates,
-            flush_pending_ospm_cagg_refresh,
+            flush_pending_cagg_refresh,
+            refresh_continuous_aggregates,
         )
 
         try:
             cache.set(batch_key, "1", timeout=BATCH_ACK_TTL_SECONDS)
         except Exception:
-            logger.warning("Failed to set batch_key in Redis for device %s", device_id)
+            logger.warning(
+                "Failed to set batch_key in cache for %s (%s)", spec.code, owner_key
+            )
 
-        win_key = cls._cagg_window_key(device_id)
+        if not spec.cagg_views:
+            return
+
+        win_key = cls._cagg_window_key(spec.code, owner_key)
         now = timezone.localtime(timezone.now())
 
         try:
@@ -483,10 +705,9 @@ class HistoryDataService:
         except Exception:
             state = {}
 
-        # Update rolling [min_ts, max_ts] if this batch had healthy data
-        if data_h:
-            batch_min_dt = data_h[0]["created_datetime"]
-            batch_max_dt = data_h[-1]["created_datetime"]
+        if production_timestamps:
+            batch_min_dt = min(production_timestamps)
+            batch_max_dt = max(production_timestamps)
 
             existing_min = (
                 parse_datetime(state["min_ts"]) if state.get("min_ts") else None
@@ -497,8 +718,8 @@ class HistoryDataService:
 
             new_min = min(existing_min, batch_min_dt) if existing_min else batch_min_dt
             new_max = max(existing_max, batch_max_dt) if existing_max else batch_max_dt
-
             version = int(state.get("version", 0)) + 1
+
             state = {
                 "min_ts": new_min.isoformat(),
                 "max_ts": new_max.isoformat(),
@@ -508,126 +729,28 @@ class HistoryDataService:
                 cache.set(win_key, state, timeout=CAGG_WINDOW_TTL_SECONDS)
             except Exception:
                 logger.warning(
-                    "Failed to update CAGG window in Redis for device %s", device_id
+                    "Failed to update CAGG window in cache for %s (%s)",
+                    spec.code,
+                    owner_key,
                 )
 
-        # If this is the final batch, flush and trigger CAGG refresh if oldest data >= 1 hour old
+        if not (state.get("min_ts") and state.get("max_ts")):
+            return
+
+        min_dt = parse_datetime(state["min_ts"])
+        if min_dt is None or (now - min_dt) < CAGG_MIN_AGE:
+            return
+
         if batch_id == total_batch:
-            if state.get("min_ts") and state.get("max_ts"):
-                min_dt = parse_datetime(state["min_ts"])
-                try:
-                    cache.delete(win_key)
-                except Exception:
-                    pass
-                if min_dt is not None and (now - min_dt) >= CAGG_MIN_AGE:
-                    refresh_ospm_continuous_aggregates.delay(
-                        state["min_ts"], state["max_ts"]
-                    )
-        else:
-            # Fallback in case the device disconnects and batch_id == total_batch never arrives
-            if state.get("min_ts") and state.get("max_ts"):
-                min_dt = parse_datetime(state["min_ts"])
-                if min_dt is not None and (now - min_dt) >= CAGG_MIN_AGE:
-                    flush_pending_ospm_cagg_refresh.apply_async(
-                        args=[device_id, state["version"]],
-                        countdown=CAGG_FALLBACK_COUNTDOWN,
-                    )
-
-        # Schedule daily CSV export for historical batch dates (isolated from CAGG hook)
-        cls._schedule_batch_csv_export(
-            device_id=device_id,
-            batch_id=batch_id,
-            total_batch=total_batch,
-            data_h=data_h or [],
-            data_s=data_s or [],
-        )
-
-    @classmethod
-    def _extract_batch_csv_dates(cls, data_h, data_s):
-        from backend.apps.export.csv_exporter import (
-            ensure_export_datetime,
-            get_csv_export_statuses,
-            get_csv_export_timezone,
-        )
-
-        statuses = set(get_csv_export_statuses())
-        tz = get_csv_export_timezone()
-        dates = set()
-
-        if int(DataStatus.PRODUCTION) in statuses:
-            for item in data_h:
-                dt = item.get("created_datetime")
-                if dt is not None:
-                    dates.add(ensure_export_datetime(dt, tz).date().isoformat())
-
-        if int(DataStatus.SUSPICIOUS) in statuses:
-            for item in data_s:
-                dt = item.get("created_datetime")
-                if dt is not None:
-                    dates.add(ensure_export_datetime(dt, tz).date().isoformat())
-
-        return sorted(dates)
-
-    @classmethod
-    def _schedule_batch_csv_export(
-        cls, device_id, batch_id, total_batch, data_h, data_s
-    ):
-        from .tasks import (
-            export_station_dates_to_csv,
-            flush_pending_ospm_csv_export,
-        )
-
-        batch_dates = cls._extract_batch_csv_dates(data_h, data_s)
-        win_key = cls._csv_window_key(device_id)
-        fallback_countdown = int(
-            getattr(settings, "CSV_EXPORT_BATCH_FALLBACK_COUNTDOWN", 5 * 60)
-        )
-
-        lock_key = token = None
-        dates_to_flush = None
-        pending_version = None
-        redis_ok = True
-
-        try:
-            lock_key, token = cls._acquire_csv_state_lock(device_id)
-            state = cache.get(win_key) or {}
-            merged_dates = sorted(set(state.get("dates") or []) | set(batch_dates))
-
-            if batch_id == total_batch:
-                if state:
-                    cache.delete(win_key)
-                if merged_dates:
-                    dates_to_flush = merged_dates
-            elif merged_dates:
-                pending_version = int(state.get("version", 0)) + 1
-                cache.set(
-                    win_key,
-                    {"dates": merged_dates, "version": pending_version},
-                    timeout=CSV_WINDOW_TTL_SECONDS,
-                )
-        except Exception:
-            redis_ok = False
-            logger.warning(
-                "Redis unavailable during batch CSV tracking for device %s; "
-                "dispatching current batch dates directly.",
-                device_id,
+            try:
+                cache.delete(win_key)
+            except Exception:
+                pass
+            refresh_continuous_aggregates.delay(
+                spec.code, state["min_ts"], state["max_ts"]
             )
-        finally:
-            cls._release_csv_state_lock(lock_key, token)
-
-        try:
-            if not redis_ok:
-                if batch_dates:
-                    export_station_dates_to_csv.delay(device_id, batch_dates)
-            elif dates_to_flush:
-                export_station_dates_to_csv.delay(device_id, dates_to_flush)
-            elif pending_version is not None:
-                flush_pending_ospm_csv_export.apply_async(
-                    args=[device_id, pending_version],
-                    countdown=fallback_countdown,
-                )
-        except Exception:
-            logger.exception(
-                "Failed to enqueue historical CSV export task for device %s",
-                device_id,
+        else:
+            flush_pending_cagg_refresh.apply_async(
+                args=[spec.code, owner_key, state["version"]],
+                countdown=CAGG_FALLBACK_COUNTDOWN,
             )

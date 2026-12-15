@@ -869,10 +869,10 @@ class TestApplyDeviceCalibration:
         assert result["humidity"] == 60
 
     # --------------------------------------------------------
-    # Function mutates original dictionary
+    # Function does not mutate original dictionary
     # --------------------------------------------------------
 
-    def test_original_data_dictionary_is_mutated(self):
+    def test_original_data_dictionary_is_not_mutated(self):
         device_info = type(
             "DeviceInfo",
             (),
@@ -892,5 +892,45 @@ class TestApplyDeviceCalibration:
 
         result = apply_device_calibration(device_info, data)
 
-        assert result is data
-        assert data["pm10"] == 300
+        assert result is not data
+        assert data["pm10"] == 100
+        assert result["pm10"] == 300
+
+
+class TestValidateCalibrationFactors:
+    def test_valid_configurations_pass(self):
+        from para_backend.apps.device.validators import validate_calibration_factors
+
+        validate_calibration_factors(None)
+        validate_calibration_factors({})
+        validate_calibration_factors({"pm10": 1.5})
+        validate_calibration_factors(
+            {
+                "pm10": [
+                    {"operation": "*", "value": 2, "range": [0, 100]},
+                    {"operation": "/", "value": 2, "range": [100, 500]},
+                ],
+                "pm25": {"operation": "*", "value": 1.2},
+            }
+        )
+
+    @pytest.mark.parametrize(
+        "bad_config",
+        [
+            ["not-a-dict"],
+            {"pm10": True},
+            {"pm10": float("nan")},
+            {"pm10": {"operation": "%", "value": 2}},
+            {"pm10": {"operation": "/", "value": 0}},
+            {"pm10": {"operation": "*", "value": 2, "range": [100, 100]}},
+            {"pm10": {"operation": "*", "value": 2, "range": [200, 100]}},
+            {"pm10": {"operation": "*", "value": 2, "range": [10]}},
+            {"pm10": []},
+        ],
+    )
+    def test_invalid_configurations_raise_validation_error(self, bad_config):
+        from django.core.exceptions import ValidationError
+        from para_backend.apps.device.validators import validate_calibration_factors
+
+        with pytest.raises(ValidationError):
+            validate_calibration_factors(bad_config)

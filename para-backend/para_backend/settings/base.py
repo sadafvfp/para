@@ -32,20 +32,47 @@ CELERY_RESULT_SERIALIZER = "json"
 CELERY_TASK_ALWAYS_EAGER = get_env_var("CELERY_TASK_ALWAYS_EAGER", "False") == "True"
 
 CELERY_TASK_DEFAULT_QUEUE = "default"
+CELERY_TASK_DEFAULT_EXCHANGE = "para"
 CELERY_TASK_DEFAULT_EXCHANGE_TYPE = "direct"
 CELERY_TASK_DEFAULT_ROUTING_KEY = "default"
 CELERY_ENABLE_UTC = True
-# CELERY_TIMEZONE = "UTC"
 CELERY_TIMEZONE = "Asia/Tehran"
-# http://docs.celeryproject.org/en/latest/configuration.html#celery-queues
+
+_PARA_EXCHANGE = Exchange("para", type="direct")
 CELERY_TASK_QUEUES = (
-    Queue("default", Exchange("para", type="topic"), routing_key="default"),
+    Queue("default", _PARA_EXCHANGE, routing_key="default"),
+    Queue("ingestion_db", _PARA_EXCHANGE, routing_key="ingestion_db"),
+    Queue("ingestion_cagg", _PARA_EXCHANGE, routing_key="ingestion_cagg"),
+    Queue("ingestion_ext_api", _PARA_EXCHANGE, routing_key="ingestion_ext_api"),
 )
 
-CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers.DatabaseScheduler"
+CELERY_TASK_ROUTES = {
+    "para_backend.apps.device.tasks.history_data_store": {
+        "queue": "ingestion_db",
+        "routing_key": "ingestion_db",
+    },
+    "para_backend.apps.device.tasks.refresh_continuous_aggregates": {
+        "queue": "ingestion_cagg",
+        "routing_key": "ingestion_cagg",
+    },
+    "para_backend.apps.device.tasks.flush_pending_cagg_refresh": {
+        "queue": "ingestion_cagg",
+        "routing_key": "ingestion_cagg",
+    },
+    "para_backend.apps.device.tasks.forward_reading_to_municipality": {
+        "queue": "ingestion_ext_api",
+        "routing_key": "ingestion_ext_api",
+    },
+}
 
-# http://docs.celeryproject.org/en/latest/configuration.html#celery-routes
-# CELERY_TASK_ROUTES = {}
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_TASK_SOFT_TIME_LIMIT = int(get_env_var("CELERY_TASK_SOFT_TIME_LIMIT", 120))
+CELERY_TASK_TIME_LIMIT = int(get_env_var("CELERY_TASK_TIME_LIMIT", 180))
+
+CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers.DatabaseScheduler"
 
 # Whether to store the task return values or not.
 CELERY_TASK_IGNORE_RESULT = True
@@ -87,7 +114,9 @@ DATABASES = {
         "ENGINE": "django.db.backends.postgresql_psycopg2",
         "NAME": get_env_var("DEFAULT_DB_NAME", "para"),
         "USER": get_env_var("DEFAULT_DB_USER", "postgres"),
-        "PASSWORD": get_env_var("DEFAULT_DB_PASSWORD", "sadafsahel"),
+        "PASSWORD": get_env_var(
+            "DEFAULT_DB_PASSWORD", get_env_var("DEFAULT_DB_PASS", "sadafsahel")
+        ),
         "HOST": get_env_var("DEFAULT_DB_HOST", "127.0.0.1"),
         "PORT": get_env_var("DEFAULT_DB_PORT", "5432"),
     }
@@ -246,23 +275,34 @@ USE_X_FORWARDED_PORT = get_env_var("USE_X_FORWARDED_PORT", "False") == "True"
 if get_env_var("SECURE_PROXY_SSL_HEADER", "False") == "True":  # pragma: no cover
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-if DEBUG or TEST:
+REDIS_CACHE_URL = get_env_var("REDIS_URL", "redis://127.0.0.1:6379/0")
+
+if TEST:
     CACHES = {
         "default": {
-            "BACKEND": "django.core.cache.backends.dummy.DummyCache",
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "para-test-cache",
         },
         "sessions": {
-            "BACKEND": "django.core.cache.backends.memcached.PyMemcacheCache",
-            "LOCATION": get_env_var("MEMCACHED_URL"),
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "para-test-sessions",
         },
     }
 else:  # pragma: no cover
     CACHES = {
         "default": {
-            "BACKEND": "django.core.cache.backends.memcached.PyMemcacheCache",
-            "LOCATION": "127.0.0.1:11211",
+            "BACKEND": "django_redis.cache.RedisCache",
+            "LOCATION": REDIS_CACHE_URL,
             "KEY_PREFIX": get_env_var("CACHE_KEY_PREFIX", "s%s" % SITE_ID),
-        }
+            "OPTIONS": {
+                "CLIENT_CLASS": "django_redis.client.DefaultClient",
+                "IGNORE_EXCEPTIONS": True,
+            },
+        },
+        "sessions": {
+            "BACKEND": "django.core.cache.backends.memcached.PyMemcacheCache",
+            "LOCATION": get_env_var("MEMCACHED_URL", "127.0.0.1:11211"),
+        },
     }
 
 CACHE_MIDDLEWARE_ALIAS = "default"
@@ -326,6 +366,16 @@ LOGGING = {
             "level": "DEBUG" if DEBUG else "WARNING",
             "handlers": ["console"] if DEBUG else ["file"],
         },
+        "para_backend": {
+            "handlers": ["console"] if DEBUG else ["file"],
+            "level": "INFO" if DEBUG else "WARNING",
+            "propagate": False,
+        },
+        "celery": {
+            "handlers": ["console"] if DEBUG else ["file"],
+            "level": "INFO" if DEBUG else "WARNING",
+            "propagate": False,
+        },
         "asil": {
             "handlers": ["console"] if DEBUG else ["file"],
             "level": "DEBUG" if DEBUG else "ERROR",
@@ -341,6 +391,7 @@ INSTALLED_APPS = (
     "django.contrib.staticfiles",
     "para_backend.apps.accounts",
     "para_backend.apps.device",
+    "para_backend.apps.mytimescale",
     "para_backend.apps.error_pages",
     # "django.contrib.sites",
     # Include app here if you use custom User
@@ -352,9 +403,6 @@ INSTALLED_APPS = (
 )
 if DEBUG:  # pragma: no cover
     INSTALLED_APPS += ("django_extensions",)
-
-if TEST:  # pragma: no cover
-    INSTALLED_APPS += ("para_backend.tests",)
 
 # if DEBUG:  # pragma: no cover
 #     INSTALLED_APPS += ("django_extensions",)
@@ -429,3 +477,15 @@ EMAIL_PORT = get_env_var("EMAIL_PORT", 587)
 
 # Whether to use a TLS (secure) connection when talking to the SMTP server.
 EMAIL_USE_TLS = get_env_var("EMAIL_USE_TLS", "True") == "True"
+
+# Shiraz Municipality forwarding settings (shared by ingestion, worker, and tests)
+SHRZ_MUNICIPALITY_API_BASE_URL = get_env_var("SHRZ_MUNICIPALITY_API_BASE_URL", "")
+SHRZ_MUNICIPALITY_API_URL = get_env_var(
+    "SHRZ_MUNICIPALITY_API_URL", "http://127.0.0.1/aqs/fake/"
+)
+SHRZ_MUNICIPALITY_AUTH_TOKEN = get_env_var("SHRZ_MUNICIPALITY_AUTH_TOKEN", "")
+SHRZ_MUNICIPALITY_API_TIMEOUT = int(get_env_var("SHRZ_MUNICIPALITY_API_TIMEOUT", 5))
+SHRZ_MUNICIPALITY_HTTP_METHOD = get_env_var("SHRZ_MUNICIPALITY_HTTP_METHOD", "POST")
+SHRZ_MUNICIPALITY_VERIFY_SSL = (
+    get_env_var("SHRZ_MUNICIPALITY_VERIFY_SSL", "True") == "True"
+)

@@ -1,12 +1,12 @@
+from io import BytesIO
+
+import xlsxwriter
+from django import forms
 from django.contrib import admin
 from django.http import HttpResponse
 from django.template.response import TemplateResponse
-from django import forms
 
-import xlsxwriter
-from io import BytesIO
-
-from .models import Device, DeviceType, SubDevice, SubDeviceType
+from .models import Device, OfflineDevice, SubDevice
 
 
 def export_as_excel(modeladmin, request, queryset):
@@ -20,12 +20,10 @@ def export_as_excel(modeladmin, request, queryset):
         header_format = workbook.add_format({"bold": True, "bg_color": "#D9E1F2"})
         field_labels = {f.name: str(f.verbose_name) for f in model._meta.fields}
 
-        # Write headers
         for col_idx, field in enumerate(selected_fields):
             label = field_labels.get(field, field)
             worksheet.write(0, col_idx, label, header_format)
 
-        # Write rows
         for row_idx, obj in enumerate(queryset, start=1):
             for col_idx, field in enumerate(selected_fields):
                 value = getattr(obj, field, "")
@@ -41,7 +39,6 @@ def export_as_excel(modeladmin, request, queryset):
         response["Content-Disposition"] = 'attachment; filename="export.xlsx"'
         return response
 
-    # Show intermediate column-selection page
     all_fields = [f.name for f in modeladmin.model._meta.fields]
     return TemplateResponse(
         request,
@@ -65,50 +62,25 @@ class DeviceAdminForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["calibration_factors"].help_text = """acceptable foramts:
-        1. single parameter:
-                "pm10":{
-                    "operation": "\",
-                    "value": 3,
-                    "range":[400,500] #optional
-                    }
-        2. multiple parameters:
-            {
-            "pm10":{
-                    "operation": "*",
-                    "value": 3,
-                    "range":[400,500]
-                    },
-            "pm25":{
-                    "operation": "*",
-                    "value": 3,
-                    "range":[400,500]
-                    },
-            }
-        3. single parameter multiple ranges:
-            {
-            "pm10":[
-                    {
-                    "operation": "*",
-                    "value": 3,
-                    "range":[300,400] # 300<=pm10<400
-                    },
-                    {
-                    "operation": "*",
-                    "value": 2,
-                    "range":[400,500]
-                    },
-                ]
-            }
-
-    """
+        self.fields["calibration_factors"].help_text = """Acceptable formats:
+        1. Single parameter:
+           {"pm10": {"operation": "/", "value": 3, "range": [400, 500]}}
+        2. Multiple parameters:
+           {"pm10": {"operation": "*", "value": 3, "range": [400, 500]},
+            "pm25": {"operation": "*", "value": 2}}
+        3. Single parameter with multiple ranges (min <= val < max):
+           {"pm10": [{"operation": "*", "value": 3, "range": [300, 400]},
+                     {"operation": "*", "value": 2, "range": [400, 500]}]}
+        """
 
 
 class DeviceModelAdmin(admin.ModelAdmin):
+    form = DeviceAdminForm
     actions = [export_as_excel]
     list_display = (
         "id",
         "device_type",
+        "category",
         "get_sub_device_types",
         "device_id",
         "station_name",
@@ -118,6 +90,7 @@ class DeviceModelAdmin(admin.ModelAdmin):
         "latitude",
         "calibration_factors",
         "status",
+        "interpolate",
         "forwards_to_municipality",
         "slug",
     )
@@ -125,16 +98,17 @@ class DeviceModelAdmin(admin.ModelAdmin):
         "device_type",
         "device_id",
         "station_name",
-        "is_opm",
         "province",
         "city",
     )
     list_filter = (
         "is_opm",
         "status",
+        "interpolate",
+        "forwards_to_municipality",
+        "category",
         "device_type",
     )
-    # filter_horizontal = ("sub_devices",)
 
     def get_queryset(self, request):
         return super().get_queryset(request).prefetch_related("sub_devices")
@@ -148,35 +122,36 @@ class SubDeviceModelAdmin(admin.ModelAdmin):
     list_display = (
         "id",
         "device_type",
+        "category",
         "parent",
         "calibration_factors",
         "status",
+        "interpolate",
         "forwards_to_municipality",
         "slug",
     )
     search_fields = (
         "device_type",
-        "device_id",
+        "parent__device_id",
+        "parent__device_type",
+        "parent__station_name",
     )
     list_filter = (
         "status",
+        "interpolate",
+        "category",
         "device_type",
     )
 
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("parent")
 
-class DeviceTypeModelAdmin(admin.ModelAdmin):
-    list_display = ("id", "name", "commercial_name", "category")
 
-
-class SubDeviceTypeModelAdmin(admin.ModelAdmin):
-    list_display = (
-        "id",
-        "name",
-        "commercial_name",
-    )
+class OfflineDeviceAdmin(admin.ModelAdmin):
+    list_display = ("id", "device", "sub_device", "start_date", "end_date", "notified_admin", "num_sms")
+    list_filter = ("notified_admin",)
 
 
 admin.site.register(Device, DeviceModelAdmin)
-admin.site.register(DeviceType, DeviceTypeModelAdmin)
 admin.site.register(SubDevice, SubDeviceModelAdmin)
-admin.site.register(SubDeviceType, SubDeviceTypeModelAdmin)
+admin.site.register(OfflineDevice, OfflineDeviceAdmin)

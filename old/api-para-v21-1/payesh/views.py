@@ -584,59 +584,60 @@ def saveSATA_raw(requestt):
 
 def get_ESPS_new(request):
     name = int(request.GET.get("name"))
-    a = DeviceInfo.objects.filter(device="ESPS")
-    if name in list(a.values_list("device_id", flat=True)):
-        if not a.get(device_id=name).is_test:
+    device_info = DeviceInfo.objects.filter(device="ESPS", device_id=name).first()
+    if device_info is not None:
+        if not device_info.is_test:
             if Device_ESPS.objects.filter(device_id=name).last():
                 last_data_before = Device_ESPS.objects.raw(
                     f""" select created_datetime from device_esps where device_id= {name} order by created_datetime desc limit 1 """
                 )[0].created_datetime - timedelta(microseconds=1)
                 if dtt.now() - last_data_before >= timedelta(minutes=1):
                     saveESPS_raw(request)
-                    last_data_after = Device_ESPS.objects.raw(
-                        f""" select created_datetime from device_esps where device_id= {name} order by created_datetime desc limit 1 """
-                    )[0].created_datetime + timedelta(microseconds=1)
-                    if (
-                        timedelta(minutes=3)
-                        < last_data_after - last_data_before
-                        <= timedelta(hours=4)
-                    ):
-                        sql_query_1 = f"""
-                        SELECT
-                            time_bucket_gapfill(
-                                '3 minutes', created_datetime) AS hourr,
-                                device_id,
-                                interpolate(avg(pm10)),
-                                interpolate(avg(pm25)),
-                                interpolate(avg(humidity)),
-                                interpolate(avg(temperature))
-                                from device_esps
-                        WHERE created_datetime between %s and %s and device_id= %s
-                        group by hourr,device_id
-                        """
-                        sql_query_2 = """
-                        INSERT INTO device_esps (created_datetime, device_id, pm10, pm25, humidity, temperature)
-                        values(%s,%s,%s,%s,%s,%s)
-                        """
-                        params = [last_data_before, last_data_after, name]
+                    if device_info.interpolate:
+                        last_data_after = Device_ESPS.objects.raw(
+                            f""" select created_datetime from device_esps where device_id= {name} order by created_datetime desc limit 1 """
+                        )[0].created_datetime + timedelta(microseconds=1)
+                        if (
+                            timedelta(minutes=3)
+                            < last_data_after - last_data_before
+                            <= timedelta(hours=4)
+                        ):
+                            sql_query_1 = f"""
+                            SELECT
+                                time_bucket_gapfill(
+                                    '3 minutes', created_datetime) AS hourr,
+                                    device_id,
+                                    interpolate(avg(pm10)),
+                                    interpolate(avg(pm25)),
+                                    interpolate(avg(humidity)),
+                                    interpolate(avg(temperature))
+                                    from device_esps
+                            WHERE created_datetime between %s and %s and device_id= %s
+                            group by hourr,device_id
+                            """
+                            sql_query_2 = """
+                            INSERT INTO device_esps (created_datetime, device_id, pm10, pm25, humidity, temperature)
+                            values(%s,%s,%s,%s,%s,%s)
+                            """
+                            params = [last_data_before, last_data_after, name]
 
-                        with connections["default"].cursor() as cursor:
-                            cursor.execute(sql_query_1, params)
-                            results = cursor.fetchall()
+                            with connections["default"].cursor() as cursor:
+                                cursor.execute(sql_query_1, params)
+                                results = cursor.fetchall()
 
-                            for row in results:
-                                try:
-                                    args = [
-                                        row[0],
-                                        row[1],
-                                        row[2],
-                                        row[3],
-                                        row[4],
-                                        row[5],
-                                    ]
-                                    cursor.execute(sql_query_2, args)
-                                except jIntegrityError as e:
-                                    continue
+                                for row in results:
+                                    try:
+                                        args = [
+                                            row[0],
+                                            row[1],
+                                            row[2],
+                                            row[3],
+                                            row[4],
+                                            row[5],
+                                        ]
+                                        cursor.execute(sql_query_2, args)
+                                    except jIntegrityError as e:
+                                        continue
                 else:
                     return HttpResponseNotFound("less than 3 minutes")
 
@@ -655,9 +656,9 @@ def get_ESPS_new(request):
 
 def get_OSPM_new(request):
     name = int(request.GET.get("name"))
-    a = DeviceInfo.objects.filter(device="OSPM")
-    if name in list(a.values_list("device_id", flat=True)):
-        if not a.get(device_id=name).is_test:
+    device_info = DeviceInfo.objects.filter(device="OSPM", device_id=name).first()
+    if device_info is not None:
+        if not device_info.is_test:
 
             if Device_OSPM.objects.filter(device_id=name).last():
                 last_data_before = Device_OSPM.objects.raw(
@@ -665,50 +666,51 @@ def get_OSPM_new(request):
                 )[0].created_datetime - timedelta(microseconds=1)
                 if dtt.now() - last_data_before >= timedelta(minutes=1):
                     saveOSPM_raw(request)
-                    last_data_after = Device_OSPM.objects.raw(
-                        f""" select created_datetime from device_ospm where device_id= {name} order by created_datetime desc limit 1 """
-                    )[0].created_datetime + timedelta(microseconds=1)
-                    if (
-                        timedelta(minutes=3)
-                        < last_data_after - last_data_before
-                        <= timedelta(hours=4)
-                    ):
-                        sql_query_1 = f"""
-                        SELECT
-                            time_bucket_gapfill(
-                                '3 minutes', created_datetime) AS hourr,
-                                device_id,
-                                interpolate(avg(pm10)),
-                                interpolate(avg(pm25)),
-                                interpolate(avg(humidity)),
-                                interpolate(avg(temperature))
-                                from device_ospm
-                        WHERE created_datetime between %s and %s and device_id= %s
-                        group by hourr,device_id
-                        """
-                        sql_query_2 = """
-                        INSERT INTO device_ospm (created_datetime, device_id, pm10, pm25, humidity, temperature)
-                        values(%s,%s,%s,%s,%s,%s)
-                        """
-                        params = [last_data_before, last_data_after, name]
+                    if device_info.interpolate:
+                        last_data_after = Device_OSPM.objects.raw(
+                            f""" select created_datetime from device_ospm where device_id= {name} order by created_datetime desc limit 1 """
+                        )[0].created_datetime + timedelta(microseconds=1)
+                        if (
+                            timedelta(minutes=3)
+                            < last_data_after - last_data_before
+                            <= timedelta(hours=4)
+                        ):
+                            sql_query_1 = f"""
+                            SELECT
+                                time_bucket_gapfill(
+                                    '3 minutes', created_datetime) AS hourr,
+                                    device_id,
+                                    interpolate(avg(pm10)),
+                                    interpolate(avg(pm25)),
+                                    interpolate(avg(humidity)),
+                                    interpolate(avg(temperature))
+                                    from device_ospm
+                            WHERE created_datetime between %s and %s and device_id= %s
+                            group by hourr,device_id
+                            """
+                            sql_query_2 = """
+                            INSERT INTO device_ospm (created_datetime, device_id, pm10, pm25, humidity, temperature)
+                            values(%s,%s,%s,%s,%s,%s)
+                            """
+                            params = [last_data_before, last_data_after, name]
 
-                        with connections["default"].cursor() as cursor:
-                            cursor.execute(sql_query_1, params)
-                            results = cursor.fetchall()
+                            with connections["default"].cursor() as cursor:
+                                cursor.execute(sql_query_1, params)
+                                results = cursor.fetchall()
 
-                            for row in results:
-                                try:
-                                    args = [
-                                        row[0],
-                                        row[1],
-                                        row[2],
-                                        row[3],
-                                        row[4],
-                                        row[5],
-                                    ]
-                                    cursor.execute(sql_query_2, args)
-                                except jIntegrityError as e:
-                                    continue
+                                for row in results:
+                                    try:
+                                        args = [
+                                            row[0],
+                                            row[1],
+                                            row[2],
+                                            row[3],
+                                            row[4],
+                                            row[5],
+                                        ]
+                                        cursor.execute(sql_query_2, args)
+                                    except jIntegrityError as e:
+                                        continue
                 else:
                     return HttpResponseNotFound("less than 3 minutes")
 
@@ -792,67 +794,68 @@ def get_SAPA_new(request):
         )
         return HttpResponse(response2.text)
 
-    a = DeviceInfo.objects.filter(device="SAPA")
-    if name in list(a.values_list("device_id", flat=True)):
-        if not a.get(device_id=name).is_test:
+    device_info = DeviceInfo.objects.filter(device="SAPA", device_id=name).first()
+    if device_info is not None:
+        if not device_info.is_test:
             if Device_SAPA.objects.filter(device_id=name).last():
                 last_data_before = Device_SAPA.objects.raw(
                     f""" select created_datetime from device_sapa where device_id= {name} order by created_datetime desc limit 1 """
                 )[0].created_datetime - timedelta(microseconds=1)
                 if dtt.now() - last_data_before >= timedelta(minutes=1):
                     saveSAPA_raw(request)
-                    last_data_after = Device_SAPA.objects.raw(
-                        f""" select created_datetime from device_sapa where device_id= {name} order by created_datetime desc limit 1 """
-                    )[0].created_datetime + timedelta(microseconds=1)
-                    if (
-                        timedelta(minutes=3)
-                        < last_data_after - last_data_before
-                        <= timedelta(hours=4)
-                    ):
-                        sql_query_1 = f"""
-                        SELECT
-                            time_bucket_gapfill(
-                                '3 minutes', created_datetime) AS hourr,
-                                device_id,
-                                interpolate(avg(pm10)),
-                                interpolate(avg(pm25)),
-                                interpolate(avg(humidity)),
-                                interpolate(avg(temperature)),
-                                interpolate(avg(so2)),
-                                interpolate(avg(no2)),
-                                interpolate(avg(o3)),
-                                interpolate(avg(co))
-                                from device_sapa
-                        WHERE created_datetime between %s and %s and device_id= %s
-                        group by hourr,device_id
-                        """
-                        sql_query_2 = """
-                        INSERT INTO device_sapa (created_datetime, device_id, pm10, pm25, humidity, temperature,so2,no2,o3,co)
-                        values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-                        """
-                        params = [last_data_before, last_data_after, name]
+                    if device_info.interpolate:
+                        last_data_after = Device_SAPA.objects.raw(
+                            f""" select created_datetime from device_sapa where device_id= {name} order by created_datetime desc limit 1 """
+                        )[0].created_datetime + timedelta(microseconds=1)
+                        if (
+                            timedelta(minutes=3)
+                            < last_data_after - last_data_before
+                            <= timedelta(hours=4)
+                        ):
+                            sql_query_1 = f"""
+                            SELECT
+                                time_bucket_gapfill(
+                                    '3 minutes', created_datetime) AS hourr,
+                                    device_id,
+                                    interpolate(avg(pm10)),
+                                    interpolate(avg(pm25)),
+                                    interpolate(avg(humidity)),
+                                    interpolate(avg(temperature)),
+                                    interpolate(avg(so2)),
+                                    interpolate(avg(no2)),
+                                    interpolate(avg(o3)),
+                                    interpolate(avg(co))
+                                    from device_sapa
+                            WHERE created_datetime between %s and %s and device_id= %s
+                            group by hourr,device_id
+                            """
+                            sql_query_2 = """
+                            INSERT INTO device_sapa (created_datetime, device_id, pm10, pm25, humidity, temperature,so2,no2,o3,co)
+                            values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                            """
+                            params = [last_data_before, last_data_after, name]
 
-                        with connections["default"].cursor() as cursor:
-                            cursor.execute(sql_query_1, params)
-                            results = cursor.fetchall()
+                            with connections["default"].cursor() as cursor:
+                                cursor.execute(sql_query_1, params)
+                                results = cursor.fetchall()
 
-                            for row in results:
-                                try:
-                                    args = [
-                                        row[0],
-                                        row[1],
-                                        row[2],
-                                        row[3],
-                                        row[4],
-                                        row[5],
-                                        row[6],
-                                        row[7],
-                                        row[8],
-                                        row[9],
-                                    ]
-                                    cursor.execute(sql_query_2, args)
-                                except jIntegrityError as e:
-                                    continue
+                                for row in results:
+                                    try:
+                                        args = [
+                                            row[0],
+                                            row[1],
+                                            row[2],
+                                            row[3],
+                                            row[4],
+                                            row[5],
+                                            row[6],
+                                            row[7],
+                                            row[8],
+                                            row[9],
+                                        ]
+                                        cursor.execute(sql_query_2, args)
+                                    except jIntegrityError as e:
+                                        continue
                 else:
                     return HttpResponseNotFound("less than 3 minutes")
 
@@ -871,9 +874,9 @@ def get_SAPA_new(request):
 
 def get_SATA_new(request):
     name = int(request.GET.get("name"))
-    a = DeviceInfo.objects.filter(device="SATA")
-    if name in list(a.values_list("device_id", flat=True)):
-        if not a.get(device_id=name).is_test:
+    device_info = DeviceInfo.objects.filter(device="SATA", device_id=name).first()
+    if device_info is not None:
+        if not device_info.is_test:
 
             if Device_SATA.objects.filter(device_id=name).last():
                 last_data_before = Device_SATA.objects.raw(
@@ -881,68 +884,69 @@ def get_SATA_new(request):
                 )[0].created_datetime - timedelta(microseconds=1)
                 if dtt.now() - last_data_before >= timedelta(minutes=1):
                     saveSATA_raw(request)
-                    last_data_after = Device_SATA.objects.raw(
-                        f""" select created_datetime from device_sata where device_id= {name} order by created_datetime desc limit 1 """
-                    )[0].created_datetime + timedelta(microseconds=1)
-                    if (
-                        timedelta(minutes=3)
-                        < last_data_after - last_data_before
-                        <= timedelta(hours=4)
-                    ):
-                        sql_query_1 = f"""
-                        SELECT
-                            time_bucket_gapfill(
-                                '3 minutes', created_datetime) AS hourr,
-                                device_id,
-                                interpolate(avg(pm10)),
-                                interpolate(avg(pm25)),
-                                interpolate(avg(humidity)),
-                                interpolate(avg(temperature)),
-                                interpolate(avg(so2)),
-                                interpolate(avg(no2)),
-                                interpolate(avg(o3)),
-                                interpolate(avg(co)),
-                                interpolate(avg(spl)),
-                                interpolate(avg(tvoc)),
-                                interpolate(avg(pressure)),
-                                interpolate(avg(windspeed)),
-                                interpolate(avg(winddirection))
-                                from device_sata
-                        WHERE created_datetime between %s and %s and device_id= %s
-                        group by hourr,device_id
-                        """
-                        sql_query_2 = """
-                        INSERT INTO device_sata (created_datetime, device_id, pm10, pm25, humidity, temperature,so2,no2,o3,co,spl,tvoc,pressure,windspeed,winddirection)
-                        values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-                        """
-                        params = [last_data_before, last_data_after, name]
+                    if device_info.interpolate:
+                        last_data_after = Device_SATA.objects.raw(
+                            f""" select created_datetime from device_sata where device_id= {name} order by created_datetime desc limit 1 """
+                        )[0].created_datetime + timedelta(microseconds=1)
+                        if (
+                            timedelta(minutes=3)
+                            < last_data_after - last_data_before
+                            <= timedelta(hours=4)
+                        ):
+                            sql_query_1 = f"""
+                            SELECT
+                                time_bucket_gapfill(
+                                    '3 minutes', created_datetime) AS hourr,
+                                    device_id,
+                                    interpolate(avg(pm10)),
+                                    interpolate(avg(pm25)),
+                                    interpolate(avg(humidity)),
+                                    interpolate(avg(temperature)),
+                                    interpolate(avg(so2)),
+                                    interpolate(avg(no2)),
+                                    interpolate(avg(o3)),
+                                    interpolate(avg(co)),
+                                    interpolate(avg(spl)),
+                                    interpolate(avg(tvoc)),
+                                    interpolate(avg(pressure)),
+                                    interpolate(avg(windspeed)),
+                                    interpolate(avg(winddirection))
+                                    from device_sata
+                            WHERE created_datetime between %s and %s and device_id= %s
+                            group by hourr,device_id
+                            """
+                            sql_query_2 = """
+                            INSERT INTO device_sata (created_datetime, device_id, pm10, pm25, humidity, temperature,so2,no2,o3,co,spl,tvoc,pressure,windspeed,winddirection)
+                            values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                            """
+                            params = [last_data_before, last_data_after, name]
 
-                        with connections["default"].cursor() as cursor:
-                            cursor.execute(sql_query_1, params)
-                            results = cursor.fetchall()
+                            with connections["default"].cursor() as cursor:
+                                cursor.execute(sql_query_1, params)
+                                results = cursor.fetchall()
 
-                            for row in results:
-                                try:
-                                    args = [
-                                        row[0],
-                                        row[1],
-                                        row[2],
-                                        row[3],
-                                        row[4],
-                                        row[5],
-                                        row[6],
-                                        row[7],
-                                        row[8],
-                                        row[9],
-                                        row[10],
-                                        row[11],
-                                        row[12],
-                                        row[13],
-                                        row[14],
-                                    ]
-                                    cursor.execute(sql_query_2, args)
-                                except jIntegrityError as e:
-                                    continue
+                                for row in results:
+                                    try:
+                                        args = [
+                                            row[0],
+                                            row[1],
+                                            row[2],
+                                            row[3],
+                                            row[4],
+                                            row[5],
+                                            row[6],
+                                            row[7],
+                                            row[8],
+                                            row[9],
+                                            row[10],
+                                            row[11],
+                                            row[12],
+                                            row[13],
+                                            row[14],
+                                        ]
+                                        cursor.execute(sql_query_2, args)
+                                    except jIntegrityError as e:
+                                        continue
                 else:
                     return HttpResponseNotFound("less than 3 minutes")
 
@@ -1310,11 +1314,13 @@ def get_KitHava(request):
     device_id = request.GET.get("name")
     device = request.GET.get("dvc")
     name = device_id + device
-    a = DeviceInfo.objects.filter(device="KITHAVA")
+    device_info = DeviceInfo.objects.filter(
+        device="KITHAVA", device_id=int(name)
+    ).first()
     Model = KitHava
 
-    if int(name) in list(a.values_list("device_id", flat=True)):
-        if not a.get(device_id=int(name)).is_test:
+    if device_info is not None:
+        if not device_info.is_test:
             if KitHava.objects.filter(device_id=int(device_id)).last():
                 last_data_before = KitHava.objects.raw(
                     f""" select created_datetime from device_kit where device_id= {int(device_id)} and device = {int(device)} order by created_datetime desc limit 1 """
@@ -1322,55 +1328,56 @@ def get_KitHava(request):
                 if dtt.now() - last_data_before >= timedelta(minutes=1):
                     saveKit_hava(Model, request)
                     saveKit_hava_raw(request)
-                    last_data_after = KitHava.objects.raw(
-                        f""" select created_datetime from device_kit where device_id= {int(device_id)} and device = {int(device)} order by created_datetime desc limit 1 """
-                    )[0].created_datetime + timedelta(microseconds=1)
-                    if (
-                        timedelta(minutes=3)
-                        < last_data_after - last_data_before
-                        <= timedelta(hours=4)
-                    ):
-                        sql_query_1 = """
-                        SELECT
-                            time_bucket_gapfill(
-                                '3 minutes', created_datetime) AS hourr,
-                                device_id,
-                                device,
-                                interpolate(avg(pressure)),
-                                interpolate(avg(voc)),
-                                interpolate(avg(spl))
-                                from device_kit
-                        WHERE created_datetime between %s and %s and device_id= %s and device = %s
-                        group by hourr,device_id,device
-                        """
-                        sql_query_2 = """
-                        INSERT INTO device_kit (created_datetime, device_id, device, pressure, voc, spl)
-                        values(%s,%s,%s,%s,%s,%s)
-                        """
-                        params = [
-                            last_data_before,
-                            last_data_after,
-                            int(device_id),
-                            int(device),
-                        ]
+                    if device_info.interpolate:
+                        last_data_after = KitHava.objects.raw(
+                            f""" select created_datetime from device_kit where device_id= {int(device_id)} and device = {int(device)} order by created_datetime desc limit 1 """
+                        )[0].created_datetime + timedelta(microseconds=1)
+                        if (
+                            timedelta(minutes=3)
+                            < last_data_after - last_data_before
+                            <= timedelta(hours=4)
+                        ):
+                            sql_query_1 = """
+                            SELECT
+                                time_bucket_gapfill(
+                                    '3 minutes', created_datetime) AS hourr,
+                                    device_id,
+                                    device,
+                                    interpolate(avg(pressure)),
+                                    interpolate(avg(voc)),
+                                    interpolate(avg(spl))
+                                    from device_kit
+                            WHERE created_datetime between %s and %s and device_id= %s and device = %s
+                            group by hourr,device_id,device
+                            """
+                            sql_query_2 = """
+                            INSERT INTO device_kit (created_datetime, device_id, device, pressure, voc, spl)
+                            values(%s,%s,%s,%s,%s,%s)
+                            """
+                            params = [
+                                last_data_before,
+                                last_data_after,
+                                int(device_id),
+                                int(device),
+                            ]
 
-                        with connections["default"].cursor() as cursor:
-                            cursor.execute(sql_query_1, params)
-                            results = cursor.fetchall()
+                            with connections["default"].cursor() as cursor:
+                                cursor.execute(sql_query_1, params)
+                                results = cursor.fetchall()
 
-                            for row in results:
-                                try:
-                                    args = [
-                                        row[0],
-                                        row[1],
-                                        row[2],
-                                        row[3],
-                                        row[4],
-                                        row[5],
-                                    ]
-                                    cursor.execute(sql_query_2, args)
-                                except jIntegrityError as e:
-                                    continue
+                                for row in results:
+                                    try:
+                                        args = [
+                                            row[0],
+                                            row[1],
+                                            row[2],
+                                            row[3],
+                                            row[4],
+                                            row[5],
+                                        ]
+                                        cursor.execute(sql_query_2, args)
+                                    except jIntegrityError as e:
+                                        continue
                 else:
                     return HttpResponseNotFound("less than 3 minutes")
 

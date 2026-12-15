@@ -6,5 +6,4 @@ class DeviceConfig(AppConfig):
     name = "para_backend.apps.device"
 
     def ready(self):
-        print("device signals loaded")
-        from . import signals
+        from . import signals  # noqa: F401

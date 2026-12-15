@@ -14,12 +14,12 @@ services:
     container_name: api-ingestion
     <<: *host-db
     command: >
-      gunicorn config.wsgi:application
+      gunicorn para_backend.wsgi:application
       -w 2 -k gthread --threads 4
       --timeout 120 --keep-alive 5 --graceful-timeout 30
       -b 0.0.0.0:8000
     environment:
-      - DJANGO_SETTINGS_MODULE=config.settings.ingestion
+      - DJANGO_SETTINGS_MODULE=para_backend.settings.ingestion
     env_file:
       - .env
     ports:
@@ -36,9 +36,10 @@ services:
     image: *image
     container_name: worker-ingestion-db
     <<: *host-db
-    command: celery -A config worker -Q ingestion_db --pool=gevent --concurrency=20 --loglevel=info
+    # Use prefork (not gevent) for psycopg2 DB writes to avoid blocking/corrupting connections.
+    command: celery -A para_backend worker -Q ingestion_db --pool=prefork --concurrency=4 --loglevel=info
     environment:
-      - DJANGO_SETTINGS_MODULE=config.settings.ingestion
+      - DJANGO_SETTINGS_MODULE=para_backend.settings.worker
     env_file:
       - .env
     volumes:
@@ -49,13 +50,31 @@ services:
     cpus: 0.6
     mem_limit: 512m
 
+  worker-ingestion-cagg:
+    image: *image
+    container_name: worker-ingestion-cagg
+    <<: *host-db
+    # Isolated low-concurrency worker so CAGG refreshes never starve online DB writes.
+    command: celery -A para_backend worker -Q ingestion_cagg --pool=prefork --concurrency=2 --loglevel=info
+    environment:
+      - DJANGO_SETTINGS_MODULE=para_backend.settings.worker
+    env_file:
+      - .env
+    volumes:
+      - ./logs:/app/shrz
+    networks:
+      - app-shared-network
+    restart: always
+    cpus: 0.4
+    mem_limit: 512m
+
   worker-ingestion-api:
     image: *image
     container_name: worker-ingestion-api
     <<: *host-db
-    command: celery -A config worker -Q ingestion_ext_api --pool=gevent --concurrency=20 --loglevel=info
+    command: celery -A para_backend worker -Q ingestion_ext_api --pool=gevent --concurrency=20 --loglevel=info
     environment:
-      - DJANGO_SETTINGS_MODULE=config.settings.ingestion
+      - DJANGO_SETTINGS_MODULE=para_backend.settings.worker
     env_file:
       - .env
     volumes:
@@ -73,9 +92,9 @@ services:
     image: *image
     container_name: celery-beat
     <<: *host-db
-    command: celery -A config beat --scheduler django_celery_beat.schedulers:DatabaseScheduler --loglevel=info
+    command: celery -A para_backend beat --scheduler django_celery_beat.schedulers:DatabaseScheduler --loglevel=info
     environment:
-      - DJANGO_SETTINGS_MODULE=config.settings.ingestion
+      - DJANGO_SETTINGS_MODULE=para_backend.settings.worker
     env_file:
       - .env
     volumes:

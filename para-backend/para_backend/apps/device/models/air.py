@@ -1,174 +1,116 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
-from .base import TemperatureSensor, TemperatureSensorHourly
-from .kit import BaseSubDeviceTimeSeriesModel
+
+from .base import (
+    BaseAggregateReading,
+    BaseMainDeviceReading,
+    FlowMixin,
+    GasAggMixin,
+    GasMixin,
+    ParticleAggMixin,
+    ParticleMixin,
+    TemperatureHumidityAggMixin,
+    TemperatureHumidityMixin,
+)
 
 
-class BaseTimeSeriesModel(BaseSubDeviceTimeSeriesModel):
-    """
-    fields:
-    created_datetime
-    status
-    is_interpolated
-    objects
-    timescale
-    """
-
-    device_id = models.PositiveIntegerField(_("Device ID"))
-    pk = models.CompositePrimaryKey(
-        "created_datetime", "device_id", verbose_name=_("PK")
-    )
-
+class SAPA(BaseMainDeviceReading, ParticleMixin, GasMixin, TemperatureHumidityMixin, FlowMixin):
     class Meta:
-        abstract = True
+        managed = False
+        db_table = "device_sapa"
 
 
-# 3 minutes
-class ParticleSensorModel(BaseTimeSeriesModel):
-    pm10 = models.FloatField(_("PM10"))
-    pm25 = models.FloatField(_("PM2.5"))
-
+class ESPS(BaseMainDeviceReading, ParticleMixin, TemperatureHumidityMixin, FlowMixin):
     class Meta:
-        abstract = True
+        managed = False
+        db_table = "device_esps"
 
 
-class GasAndParticleSensorModel(ParticleSensorModel):
-    so2 = models.FloatField(_("SO2"))
-    no2 = models.FloatField(_("NO2"))
-    o3 = models.FloatField(_("O3"))
-    co = models.FloatField(_("CO"))
-
+class OSPM(BaseMainDeviceReading, ParticleMixin, TemperatureHumidityMixin, FlowMixin):
     class Meta:
-        abstract = True
+        managed = False
+        db_table = "device_ospm"
 
 
-# hourly
-class ParticleSensorHourlyModel(ParticleSensorModel):
-    pm10_min = models.FloatField(_("PM10_min"))
-    pm10_max = models.FloatField(_("PM10_max"))
-    pm25_min = models.FloatField(_("PM2.5_min"))
-    pm25_max = models.FloatField(_("PM2.5_max"))
-
-    class Meta:
-        abstract = True
-
-
-class GasAndParticleSensorHourlyModel(ParticleSensorModel):
-    so2_min = models.FloatField(_("SO2_min"))
-    so2_max = models.FloatField(_("SO2_max"))
-    no2_min = models.FloatField(_("NO2_min"))
-    no2_max = models.FloatField(_("NO2_max"))
-    o3_min = models.FloatField(_("O3_min"))
-    o3_max = models.FloatField(_("O3_max"))
-    co_min = models.FloatField(_("CO_min"))
-    co_max = models.FloatField(_("CO_max"))
-
-    class Meta:
-        abstract = True
-
-
-class SAPA(GasAndParticleSensorModel, TemperatureSensor):
+class SATA(BaseMainDeviceReading, ParticleMixin, GasMixin, TemperatureHumidityMixin, FlowMixin):
+    pressure = models.FloatField(_("Pressure"), null=True, blank=True)
+    wind_speed = models.FloatField(_("Wind Speed"), null=True, blank=True)
+    wind_direction = models.FloatField(_("Wind Direction"), null=True, blank=True)
+    spl = models.FloatField(_("SPL"), null=True, blank=True)
+    tvoc = models.FloatField(_("TVOC"), null=True, blank=True)
 
     class Meta:
         managed = False
-        db_table = "device_sapa_tz"
+        db_table = "device_sata"
 
 
-class ESPS(ParticleSensorModel, TemperatureSensor):
+class SATA2(BaseMainDeviceReading, TemperatureHumidityMixin):
+    solar_radiation = models.FloatField(_("Solar Radiation"), null=True, blank=True)
+    rain = models.FloatField(_("Rain"), null=True, blank=True)
+    snow = models.FloatField(_("Snow"), null=True, blank=True)
+    evaporation = models.FloatField(_("Evaporation"), null=True, blank=True)
+    wind_speed = models.FloatField(_("Wind Speed"), null=True, blank=True)
+    wind_direction = models.FloatField(_("Wind Direction"), null=True, blank=True)
+    soil_temperature = models.FloatField(_("Soil Temperature"), null=True, blank=True)
+    soil_moisture = models.FloatField(_("Soil Moisture"), null=True, blank=True)
+
     class Meta:
         managed = False
-        db_table = "device_esps_tz"
+        db_table = "device_sata2"
 
 
-class OSPM(ParticleSensorModel, TemperatureSensor):
-    class Meta:
-        managed = False
-        db_table = "device_ospm_tz"
-
-
-class SAPAHourly(GasAndParticleSensorHourlyModel, TemperatureSensorHourly):
+# Continuous aggregate models (no status / error_code / is_interpolated columns)
+class SAPAHourly(
+    BaseAggregateReading, ParticleAggMixin, GasAggMixin, TemperatureHumidityAggMixin
+):
     created_datetime = models.DateTimeField(_("Created Datetime"), db_column="hour")
+    pk = models.CompositePrimaryKey("created_datetime", "device_id")
 
     class Meta:
         managed = False
-        db_table = "hourly_sapa_tz"
+        db_table = "hourly_sapa"
 
 
-class SAPADaily(GasAndParticleSensorHourlyModel):
+class SAPADaily(BaseAggregateReading, ParticleAggMixin, GasAggMixin):
     created_datetime = models.DateTimeField(_("Created Datetime"), db_column="day")
+    pk = models.CompositePrimaryKey("created_datetime", "device_id")
 
     class Meta:
         managed = False
-        db_table = "daily_sapa_tz"
+        db_table = "daily_sapa"
 
 
-class OSPMHourly(ParticleSensorHourlyModel, TemperatureSensorHourly):
+class OSPMHourly(BaseAggregateReading, ParticleAggMixin, TemperatureHumidityAggMixin):
     created_datetime = models.DateTimeField(_("Created Datetime"), db_column="hour")
+    pk = models.CompositePrimaryKey("created_datetime", "device_id")
 
     class Meta:
         managed = False
-        db_table = "hourly_ospm_tz"
+        db_table = "hourly_ospm"
 
 
-class OSPMDaily(ParticleSensorHourlyModel):
+class OSPMDaily(BaseAggregateReading, ParticleAggMixin):
     created_datetime = models.DateTimeField(_("Created Datetime"), db_column="day")
+    pk = models.CompositePrimaryKey("created_datetime", "device_id")
 
     class Meta:
         managed = False
-        db_table = "daily_particle_ospm_tz"
+        db_table = "daily_ospm"
 
 
-class ESPSHourly(ParticleSensorHourlyModel, TemperatureSensorHourly):
+class ESPSHourly(BaseAggregateReading, ParticleAggMixin, TemperatureHumidityAggMixin):
     created_datetime = models.DateTimeField(_("Created Datetime"), db_column="hour")
+    pk = models.CompositePrimaryKey("created_datetime", "device_id")
 
     class Meta:
         managed = False
-        db_table = "hourly_esps_tz"
+        db_table = "hourly_esps"
 
 
-class ESPSDaily(ParticleSensorHourlyModel):
+class ESPSDaily(BaseAggregateReading, ParticleAggMixin):
     created_datetime = models.DateTimeField(_("Created Datetime"), db_column="day")
+    pk = models.CompositePrimaryKey("created_datetime", "device_id")
 
     class Meta:
         managed = False
-        db_table = "daily_particle_esps_tz"
-
-
-class SATA2(BaseTimeSeriesModel, TemperatureSensor):
-    solar_radiation = models.FloatField(_("Solar Radiation"))
-    rain = models.FloatField(_("Rain"))
-    snow = models.FloatField(_("Snow"))
-    evaporation = models.FloatField(_("Evaporation"))
-    wind_speed = models.FloatField(_("Wind Speed"))
-    wind_direction = models.FloatField(_("Wind Direction"))
-    soil_temperature = models.FloatField(_("Soil Temperature"))
-    soil_moisture = models.FloatField(_("Soil Moisture"))
-
-    class Meta:
-        managed = False
-        db_table = "device_sata2_tz"
-        constraints = [
-            models.UniqueConstraint(
-                fields=["created_datetime", "device_id"], name="combination_sata2_pks"
-            )
-        ]
-
-
-class SATA(GasAndParticleSensorModel, TemperatureSensor):
-    pressure = models.FloatField(_("Pressure"))
-    wind_speed = models.FloatField(_("Wind Speed"))
-    wind_direction = models.FloatField(_("Wind Direction"))
-    spl = models.FloatField(_("SPL"))
-    tvoc = models.FloatField(_("TVOC"))
-
-    class Meta:
-        managed = False
-        db_table = "device_sata_tz"
-        constraints = [
-            models.UniqueConstraint(
-                fields=["created_datetime", "device_id"], name="combination_sata_pks"
-            )
-        ]
-
-
-# class OSPM24h()
+        db_table = "daily_esps"

@@ -1,89 +1,91 @@
-from datetime import timedelta
-from django.utils import timezone
-from rest_framework import serializers
-from ..device.models import (
-    SAPA,
-    OSPM,
-    ESPS,
-    SATA,
-    SATA2,
-    OSPL,
-    OSPLC1,
-    OPSGA,
-    MultiGas,
-    Kit,
-)
+from functools import lru_cache
+import math
 
+from django.utils import timezone
+from django.utils.datastructures import MultiValueDict
+from rest_framework import serializers
+
+from ..device.constants import (
+    LEGACY_PARENT_DEVICE_TYPE_MAP,
+    MAX_BATCH_RECORDS,
+    MAX_FUTURE_SKEW,
+)
+from ..device.models import DeviceType
+from ..device.registry import DeviceSpec, get_device_spec
 from ..device.sensor_codes import normalize_error_code, parse_error_code
 from ..device.utils import normalize_three_minute_datetime
 
 
-# air
-class OSPMSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = OSPM
-        exclude = ["created_datetime", "device_id", "status", "is_interpolated"]
+def normalize_parent_device_type(raw):
+    """Map legacy integer `dvc` codes (0->SAPA, 1->OSPM) and normalize string values."""
+    if raw is None or isinstance(raw, bool):
+        return None
+    text = str(raw).strip()
+    if not text:
+        return None
+    mapped = LEGACY_PARENT_DEVICE_TYPE_MAP.get(text)
+    if mapped is not None:
+        return mapped
+    upper = text.upper()
+    return upper if upper in DeviceType.values else text
 
 
-class ESPSSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = ESPS
-        exclude = OSPMSerializer.Meta.exclude
+def normalize_wire_mapping(raw_mapping, spec: DeviceSpec):
+    """
+    Copy incoming payload without mutating caller data, flatten single-value
+    QueryDict/MultiValueDict lists (without touching JSON array fields like
+    ``data_h``/``data_s``), and apply ``spec.field_aliases`` while giving
+    canonical keys priority.
+    """
+    payload = {}
+    if isinstance(raw_mapping, MultiValueDict):
+        for key in raw_mapping:
+            values = raw_mapping.getlist(key)
+            payload[key] = values[0] if len(values) == 1 else values
+    else:
+        for key, value in dict(raw_mapping).items():
+            payload[key] = value
+
+    for alias, canonical in spec.field_aliases.items():
+        if alias in payload:
+            val = payload.pop(alias)
+            if canonical not in payload or payload[canonical] in (None, ""):
+                payload[canonical] = val
+
+    if spec.is_sub_device:
+        if "parent_device_id" in payload and "device_id" not in payload:
+            payload["device_id"] = payload["parent_device_id"]
+        if "parent_device_type" in payload and "device" not in payload:
+            payload["device"] = payload["parent_device_type"]
+        if "device" in payload:
+            payload["device"] = normalize_parent_device_type(payload["device"])
+
+    return payload
 
 
-class SAPASerializer(serializers.ModelSerializer):
-    class Meta:
-        model = SAPA
-        exclude = OSPMSerializer.Meta.exclude
+class StrictIntegerField(serializers.IntegerField):
+    """IntegerField that rejects booleans."""
+
+    def to_internal_value(self, data):
+        if isinstance(data, bool):
+            self.fail("invalid")
+        return super().to_internal_value(data)
 
 
-class SATASerializer(serializers.ModelSerializer):
-    class Meta:
-        model = SATA
-        exclude = OSPMSerializer.Meta.exclude
+class FiniteFloatField(serializers.FloatField):
+    """FloatField that rejects booleans, NaN, and +/-Infinity."""
 
+    default_error_messages = {
+        "not_finite": "A finite numeric value is required.",
+    }
 
-class SATA2Serializer(serializers.ModelSerializer):
-    class Meta:
-        model = SATA2
-        exclude = OSPMSerializer.Meta.exclude
-
-
-# sound
-class OSPLSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = OSPL
-        exclude = OSPMSerializer.Meta.exclude
-
-
-class OSPLC1Serializer(serializers.ModelSerializer):
-    class Meta:
-        model = OSPLC1
-        exclude = OSPMSerializer.Meta.exclude
-
-
-# stack
-class OPSGASerializer(serializers.ModelSerializer):
-    class Meta:
-        model = OPSGA
-        exclude = OSPMSerializer.Meta.exclude
-
-
-# adds on
-class MultiGasSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = MultiGas
-        exclude = ["created_datetime", "device", "status", "is_interpolated"]
-
-
-class KitSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Kit
-        exclude = MultiGasSerializer.Meta.exclude
-
-
-MAX_BATCH_RECORDS = 500
-MAX_FUTURE_SKEW = timedelta(minutes=5)
+    def to_internal_value(self, data):
+        if isinstance(data, bool):
+            self.fail("invalid")
+        value = super().to_internal_value(data)
+        if not math.isfinite(value):
+            self.fail("not_finite")
+        return value
 
 
 class ErrorCodeField(serializers.Field):
@@ -107,22 +109,38 @@ class ErrorCodeField(serializers.Field):
         return value
 
 
-class OSPMHistoryItemSerializer(serializers.ModelSerializer):
-    created_datetime = serializers.DateTimeField(required=True)
-    error_code = ErrorCodeField(required=False, allow_null=True, default=0)
-    flow = serializers.FloatField(required=False, allow_null=True)
+@lru_cache(maxsize=None)
+def build_online_serializer(device_code: str):
+    spec = get_device_spec(device_code)
+    required_set = set(spec.required_fields)
 
-    class Meta:
-        model = OSPM
-        fields = [
-            "created_datetime",
-            "pm10",
-            "pm25",
-            "temperature",
-            "humidity",
-            "flow",
-            "error_code",
-        ]
+    attrs = {
+        "error_code": ErrorCodeField(required=False, allow_null=True, default=None),
+    }
+    for field_name in spec.measurement_fields:
+        is_req = field_name in required_set
+        attrs[field_name] = FiniteFloatField(required=is_req, allow_null=not is_req)
+
+    return type(f"{spec.code}OnlineSerializer", (serializers.Serializer,), attrs)
+
+
+@lru_cache(maxsize=None)
+def build_batch_item_serializer(device_code: str):
+    spec = get_device_spec(device_code)
+    required_set = set(spec.required_fields)
+
+    attrs = {
+        "created_datetime": serializers.DateTimeField(required=True),
+        "error_code": ErrorCodeField(required=False, allow_null=True, default=None),
+    }
+    for field_name in spec.measurement_fields:
+        is_req = field_name in required_set
+        attrs[field_name] = FiniteFloatField(required=is_req, allow_null=not is_req)
+
+    def to_internal_value(self, data):
+        if isinstance(data, dict):
+            data = normalize_wire_mapping(data, spec)
+        return serializers.Serializer.to_internal_value(self, data)
 
     def validate_created_datetime(self, value):
         normalized = normalize_three_minute_datetime(value)
@@ -131,22 +149,41 @@ class OSPMHistoryItemSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Timestamp cannot be in the future.")
         return normalized
 
+    attrs["to_internal_value"] = to_internal_value
+    attrs["validate_created_datetime"] = validate_created_datetime
+    return type(f"{spec.code}BatchItemSerializer", (serializers.Serializer,), attrs)
 
-class OSPMBatchIngestionSerializer(serializers.Serializer):
-    device_id = serializers.IntegerField(min_value=1)
-    total_batch = serializers.IntegerField(min_value=1)
-    batch_id = serializers.IntegerField(min_value=1)
-    data_h = OSPMHistoryItemSerializer(many=True, required=False, default=list)
-    data_s = OSPMHistoryItemSerializer(many=True, required=False, default=list)
 
-    def validate(self, attrs):
-        if attrs["batch_id"] > attrs["total_batch"]:
+@lru_cache(maxsize=None)
+def build_batch_serializer(device_code: str):
+    spec = get_device_spec(device_code)
+    item_serializer_cls = build_batch_item_serializer(spec.code)
+
+    attrs = {
+        "device_id": StrictIntegerField(min_value=1, required=True),
+        "total_batch": StrictIntegerField(min_value=1, required=True),
+        "batch_id": StrictIntegerField(min_value=1, required=True),
+        "data_h": item_serializer_cls(
+            many=True, required=False, allow_null=True, default=list
+        ),
+        "data_s": item_serializer_cls(
+            many=True, required=False, allow_null=True, default=list
+        ),
+    }
+    if spec.is_sub_device:
+        attrs["device"] = serializers.ChoiceField(
+            choices=DeviceType.values,
+            required=True,
+        )
+
+    def validate(self, data):
+        if data["batch_id"] > data["total_batch"]:
             raise serializers.ValidationError(
                 {"batch_id": "batch_id cannot be greater than total_batch."}
             )
 
-        data_h = attrs.get("data_h") or []
-        data_s = attrs.get("data_s") or []
+        data_h = data.get("data_h") or []
+        data_s = data.get("data_s") or []
         total_records = len(data_h) + len(data_s)
 
         if total_records == 0:
@@ -167,8 +204,6 @@ class OSPMBatchIngestionSerializer(serializers.Serializer):
                 }
             )
 
-        # Deduplicate by normalized 3-minute timestamp across both lists
-        # and ensure data_h and data_s are strictly ordered by created_datetime ASC.
         seen_timestamps = {}
         deduped_h = []
         deduped_s = []
@@ -194,6 +229,26 @@ class OSPMBatchIngestionSerializer(serializers.Serializer):
             seen_timestamps[ts] = "data_s"
             deduped_s.append(item)
 
-        attrs["data_h"] = deduped_h
-        attrs["data_s"] = deduped_s
-        return attrs
+        data["data_h"] = deduped_h
+        data["data_s"] = deduped_s
+        return data
+
+    attrs["validate"] = validate
+    return type(f"{spec.code}BatchIngestionSerializer", (serializers.Serializer,), attrs)
+
+
+# Named serializer exports (preserving compatibility with existing imports)
+OSPMSerializer = build_online_serializer("OSPM")
+ESPSSerializer = build_online_serializer("ESPS")
+SAPASerializer = build_online_serializer("SAPA")
+SATASerializer = build_online_serializer("SATA")
+SATA2Serializer = build_online_serializer("SATA2")
+OSPLSerializer = build_online_serializer("OSPL")
+OSPLC1Serializer = build_online_serializer("OSPLC1")
+OPSGASerializer = build_online_serializer("OPSGA")
+PHmeterSerializer = build_online_serializer("PHMETER")
+MultiGasSerializer = build_online_serializer("MULTI_GAS")
+KitSerializer = build_online_serializer("KIT")
+
+OSPMHistoryItemSerializer = build_batch_item_serializer("OSPM")
+OSPMBatchIngestionSerializer = build_batch_serializer("OSPM")
