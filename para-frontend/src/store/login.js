@@ -24,7 +24,7 @@ const initialState = {
   isStaff: false,
   isActive: false,
   isSuperUser: false,
-  isCompany: localStorage.getItem("isCompany") || null,
+  isCompany: localStorage.getItem("isCompany") === "true",
   userStatusLoading: false,
   userStatusError: false,
 };
@@ -100,6 +100,9 @@ const loginSlice = createSlice({
     logoutUser: (state) => {
       state.accessToken = null;
       state.refreshToken = null;
+      state.username = null;
+      state.isLoggedIn = null;
+      state.isCompany = false;
       state.isStaff = false;
       state.isActive = false;
       state.isSuperUser = false;
@@ -129,6 +132,14 @@ const loginSlice = createSlice({
         localStorage.setItem("isLoggedIn", "true");
         state.refreshToken = action.payload.refresh;
         localStorage.setItem("refreshToken", action.payload.refresh);
+        if (action.payload.user !== undefined) {
+          state.username = action.payload.user;
+          localStorage.setItem("userName", action.payload.user);
+        }
+        if (action.payload.isCompany !== undefined) {
+          state.isCompany = Boolean(action.payload.isCompany);
+          localStorage.setItem("isCompany", String(Boolean(action.payload.isCompany)));
+        }
         const accessExpiration = Date.now() + tokenDuration;
         state.accessExpiration = accessExpiration;
         localStorage.setItem("accessExpiration", accessExpiration.toString());
@@ -187,9 +198,10 @@ const loginSlice = createSlice({
         state.userStatusLoading = false;
         localStorage.setItem("userName", action.payload.username);
         state.username = action.payload.username;
-        localStorage.setItem("isCompany", action.payload.iscompany);
-        state.isCompany = action.payload.iscompany;
-        localStorage.setItem("isLoggedIn", action.payload.iscompany);
+        const isCompanyMember = Boolean(action.payload.iscompany);
+        localStorage.setItem("isCompany", String(isCompanyMember));
+        state.isCompany = isCompanyMember;
+        localStorage.setItem("isLoggedIn", "true");
         state.isLoggedIn = "true";
       })
       .addCase(getUserInfo.rejected, (state) => {

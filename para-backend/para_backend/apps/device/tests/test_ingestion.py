@@ -344,9 +344,10 @@ class TestIngestionServiceClassification:
     @pytest.mark.django_db
     def test_out_of_range_production_becomes_suspicious(self, info):
         spec = get_device_spec("SAPA")
+        over_limit = spec.thresholds["pm10"][1] + 1.0
         result = IngestionService.prepare_reading(
             info,
-            {"pm10": 501.0, "pm25": 20.0},
+            {"pm10": over_limit, "pm25": 20.0},
             spec=spec,
         )
         assert result["status"] == DataStatus.SUSPICIOUS

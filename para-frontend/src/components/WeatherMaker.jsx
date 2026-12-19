@@ -123,7 +123,17 @@ const WeatherMarker = (props) => {
               <div className="d-flex justify-content-center mt-2">
                 <button
                   className="btn btn-dark btn-sm"
-                  onClick={() => navigate("/SATA-history/" + props.data.slug)}
+                  onClick={() =>
+                    navigate(
+                      `/SATA-history/${props.data.slug || props.data.device_id}`,
+                      {
+                        state: {
+                          device_id: props.data.device_id,
+                          device: props.data.device || "SATA2",
+                        },
+                      }
+                    )
+                  }
                 >
                   تاریخچه
                 </button>

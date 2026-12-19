@@ -66,7 +66,7 @@ services:
     init: true
 
   db:
-    image: timescale/timescaledb:latest-pg16
+    image: timescale/timescaledb:2.32.3-pg17
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-para}
       POSTGRES_USER: ${POSTGRES_USER:-para_user}

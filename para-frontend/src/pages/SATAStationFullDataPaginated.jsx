@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useMemo } from "react";
-import { useParams } from "react-router-dom";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { useLocation, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import NoAccessPage from "./NoAccessPage";
+import NotFound from "./NotFound";
 import IsLoading from "../components/IsLoading";
 import PaginationButtonToolbar from "../components/PaginatedButtonToolbar";
 import { formatDateAndTimeOnline } from "../components/DateAndTimeFunctions";
@@ -9,76 +10,125 @@ import CustomDateInputs from "../components/CustomDateInputs";
 import "react-datepicker/dist/react-datepicker.css";
 import useJWTInterceptors from "../authentication/useJWTInterceptors";
 
-const TestStationFullDataPaginated = () => {
+const SATAStationFullDataPaginated = () => {
   const { theRouteUrl } = useParams();
+  const location = useLocation();
   const information = useSelector((state) => state.information);
   const informationData = information.informationData;
   const informationLoading = information.informationLoading;
-  const informationError = information.informationError;
-  const isCompany = useSelector((state) => state.login.isCompany);
+  const isLoggedIn = useSelector((state) => state.login.accessToken);
   const baseURL = process.env.REACT_APP_BASE_URL;
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(true);
-  const [device, setDevice] = useState();
-  const [deviceID, setDeviceID] = useState();
   const [excelLoading, setExcelLoading] = useState(false);
-  const [excelError, setExcelError] = useState(false);
   const [pageNumber, setPageNumber] = useState(1);
   const [count, setCount] = useState(0);
-  const [pageIsValid, setPageIsValid] = useState(true);
   const [totalPageNumber, setTotalPageNumber] = useState(0);
   const [currentPageData, setCurrentPageData] = useState([]);
 
-  const theSpecificStation = useMemo(
-    () =>
-      Array.isArray(informationData)
-        ? informationData.find((x) => x.slug === theRouteUrl)
-        : null,
-    [informationData, theRouteUrl, informationLoading, informationError]
+  const theSpecificStation = useMemo(() => {
+    if (!Array.isArray(informationData)) return null;
+
+    return (
+      informationData.find(
+        (x) => x.device === "SATA2" && x.slug === theRouteUrl
+      ) ||
+      informationData.find((x) => x.slug === theRouteUrl) ||
+      informationData.find(
+        (x) =>
+          x.device === "SATA2" && String(x.device_id) === String(theRouteUrl)
+      ) ||
+      null
+    );
+  }, [informationData, theRouteUrl]);
+
+  const device =
+    theSpecificStation?.device || location.state?.device || "SATA2";
+  const deviceID =
+    theSpecificStation?.device_id ??
+    location.state?.device_id ??
+    (/^\d+$/.test(theRouteUrl || "") ? Number(theRouteUrl) : undefined);
+
+  const initialDates = useMemo(() => {
+    const end = new Date();
+    const start = new Date();
+    start.setDate(start.getDate() - 1);
+    start.setHours(0, 0, 0, 0);
+    return { start, end };
+  }, []);
+
+  const [selectedStartDateAndTime, setSelectedStartDateAndTime] = useState(
+    initialDates.start
   );
-
-  useEffect(() => {
-    if (Array.isArray(informationData) && informationData.length > 0) {
-      setPageIsValid(!!theSpecificStation);
-      setDevice(theSpecificStation.device);
-      setDeviceID(theSpecificStation.device_id);
-    }
-  }, [theSpecificStation, informationData]);
-
-  const today = new Date();
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  yesterday.setHours(0, 0, 0, 0);
-  const [selectedStartDateAndTime, setSelectedStartDateAndTime] =
-    useState(yesterday);
   const [selectedEndDateAndTime, setSelectedEndDateAndTime] = useState(
-    new Date()
+    initialDates.end
+  );
+  const [appliedStartDateAndTime, setAppliedStartDateAndTime] = useState(
+    initialDates.start
+  );
+  const [appliedEndDateAndTime, setAppliedEndDateAndTime] = useState(
+    initialDates.end
   );
 
-  const apiUrl = `${baseURL}history/SATA2/${deviceID}/0?start_date=${formatDateAndTimeOnline(
-    selectedStartDateAndTime
-  )}&end_date=${formatDateAndTimeOnline(
-    selectedEndDateAndTime
-  )}&page=${pageNumber}`;
-
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const response = await useJWTInterceptors.get(apiUrl);
-      setCurrentPageData(response.data.results);
-      setTotalPageNumber(Math.ceil((response.data.count || 0) / 50));
-    } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const applyDateFilter = useCallback((startDate, endDate) => {
+    setAppliedStartDateAndTime(startDate);
+    setAppliedEndDateAndTime(endDate);
+  }, []);
 
   useEffect(() => {
+    setPageNumber(1);
+  }, [theRouteUrl]);
+
+  useEffect(() => {
+    if (!isLoggedIn || !baseURL || deviceID === undefined || deviceID === null) {
+      return;
+    }
+
+    let isCurrentRequest = true;
+
+    const apiUrl = `${baseURL}history/SATA2/${deviceID}/0?start_date=${formatDateAndTimeOnline(
+      appliedStartDateAndTime
+    )}&end_date=${formatDateAndTimeOnline(
+      appliedEndDateAndTime
+    )}&page=${pageNumber}`;
+
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        const response = await useJWTInterceptors.get(apiUrl);
+        if (!isCurrentRequest) return;
+        setCurrentPageData(response.data.results || []);
+        setTotalPageNumber(Math.ceil((response.data.count || 0) / 50));
+      } catch (err) {
+        if (isCurrentRequest) {
+          setCurrentPageData([]);
+        }
+      } finally {
+        if (isCurrentRequest) {
+          setLoading(false);
+        }
+      }
+    };
+
     fetchData();
-  }, [pageNumber, count]);
+
+    return () => {
+      isCurrentRequest = false;
+    };
+  }, [
+    isLoggedIn,
+    baseURL,
+    deviceID,
+    appliedStartDateAndTime,
+    appliedEndDateAndTime,
+    pageNumber,
+    count,
+  ]);
 
   const downloadExcelReport = async () => {
+    if (!baseURL || deviceID === undefined || deviceID === null) {
+      return;
+    }
+
     setExcelLoading(true);
 
     const excelApiUrl = `${baseURL}${device}_excel/?device_id=${deviceID}&start_date=${selectedStartDateAndTime}&end_date=${selectedEndDateAndTime}&device_type=${
@@ -115,8 +165,6 @@ const TestStationFullDataPaginated = () => {
       window.URL.revokeObjectURL(url);
     } catch (error) {
       // console.error("Error downloading Excel report:", error);
-      setExcelError(error);
-      // Handle the error (e.g., show a user-friendly message)
     } finally {
       setExcelLoading(false);
     }
@@ -124,6 +172,7 @@ const TestStationFullDataPaginated = () => {
   };
 
   const convertToJalali = (x) => {
+    if (!x) return "-";
     const A = x.slice(0, 10);
     const B = x.slice(11, 19);
     const C = new Date(A);
@@ -132,11 +181,18 @@ const TestStationFullDataPaginated = () => {
     return E;
   };
 
-  if (!isCompany) {
+  if (!isLoggedIn) {
     return <NoAccessPage />;
-  } else if (loading && isCompany) {
+  } else if (
+    !informationLoading &&
+    Array.isArray(informationData) &&
+    informationData.length > 0 &&
+    (deviceID === undefined || deviceID === null)
+  ) {
+    return <NotFound />;
+  } else if (loading && isLoggedIn) {
     return <IsLoading />;
-  } else if (currentPageData && isCompany) {
+  } else if (currentPageData && isLoggedIn) {
     return (
       <div className="container-fluid p-2 text-medium">
         <div className="row">
@@ -152,6 +208,7 @@ const TestStationFullDataPaginated = () => {
             downloadExcelReport={downloadExcelReport}
             pageNumber={pageNumber}
             setPageNumber={setPageNumber}
+            onApply={applyDateFilter}
           />
           <div className="col-lg-9 col-xl-10 " style={{ overflowX: "scroll" }}>
             <div dir="ltr" className="mb-1 d flex">
@@ -192,8 +249,14 @@ const TestStationFullDataPaginated = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {currentPageData.map((station) => (
-                      <tr>
+                    {currentPageData.map((station, index) => (
+                      <tr
+                        key={
+                          station.ccreated_datetime ||
+                          station.created_datetime ||
+                          index
+                        }
+                      >
                         {(station.wind_speed !== undefined &&
                           station.wind_speed !== null) ||
                         station.wind_speed === 0 ? (
@@ -316,4 +379,4 @@ const TestStationFullDataPaginated = () => {
   }
 };
 
-export default TestStationFullDataPaginated;
+export default SATAStationFullDataPaginated;

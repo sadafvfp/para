@@ -15,7 +15,7 @@ const useAuthenticateTokens = () => {
   const refreshExpiration = useSelector(
     (state) => state.login.refreshExpiration
   );
-  const refreshToken = useSelector((state) => state.login.accessToken);
+  const refreshToken = useSelector((state) => state.login.refreshToken);
   const accessToken = useSelector((state) => state.login.accessToken);
   const accessLoading = useSelector((state) => state.login.accessLoading);
   const refreshLoading = useSelector((state) => state.login.refreshLoading);
@@ -23,24 +23,30 @@ const useAuthenticateTokens = () => {
   useEffect(() => {
     const dateOfNow = new Date();
     const timestampOfNow = dateOfNow.getTime();
+    const accessExp = Number(accessExpiration);
+    const refreshExp = Number(refreshExpiration);
 
     if (isLoggedIn === "true" && refreshToken && accessToken) {
-      if (timestampOfNow > refreshExpiration) {
+      if (refreshExp && timestampOfNow > refreshExp) {
         dispatch(logoutUser());
-      }
-      if (
-        timestampOfNow > accessExpiration &&
-        timestampOfNow < refreshExpiration
+      } else if (
+        !accessLoading &&
+        accessExp &&
+        refreshExp &&
+        timestampOfNow > accessExp &&
+        timestampOfNow < refreshExp
       ) {
         dispatch(getAccessToken());
       }
-    } else {
+    } else if (accessToken || refreshToken || isLoggedIn) {
       dispatch(logoutUser());
     }
   }, [
+    dispatch,
     isLoggedIn,
     accessExpiration,
     refreshExpiration,
+    refreshToken,
     accessToken,
     accessLoading,
     refreshLoading,

@@ -8,8 +8,15 @@ const WeatherStations = () => {
   const navigate = useNavigate();
 
   const navigateToSataHistory = useCallback(
-    (slug) => {
-      navigate(`/SATA-history/${slug}`);
+    (station) => {
+      const routeParam = station.slug || station.device_id;
+      if (routeParam === undefined || routeParam === null) return;
+      navigate(`/SATA-history/${routeParam}`, {
+        state: {
+          device_id: station.device_id,
+          device: station.device || "SATA2",
+        },
+      });
     },
     [navigate]
   );
@@ -28,11 +35,13 @@ const WeatherStations = () => {
   const isLoggedIn = login.accessToken;
 
   const modifiedWeatherData = useMemo(() => {
+    if (!Array.isArray(weatherData) || !Array.isArray(informationData))
+      return [];
     return weatherData.map((station) => {
       const specificStationInformation = informationData.find(
         (specificStation) =>
           specificStation.device === "SATA2" &&
-          specificStation.device_id === station.device_id
+          Number(specificStation.device_id) === Number(station.device_id)
       );
       return { ...station, ...specificStationInformation };
     });
@@ -40,11 +49,18 @@ const WeatherStations = () => {
 
   // Helper functions
   const PersianSortComparer = useCallback((a, b) => {
-    if (a.province === b.province) {
-      if (a.city === b.city) return a.stationName.localeCompare(b.stationName);
-      return a.city.localeCompare(b.city);
+    const provinceA = a.province || "";
+    const provinceB = b.province || "";
+    const cityA = a.city || "";
+    const cityB = b.city || "";
+    const stationNameA = a.stationName || "";
+    const stationNameB = b.stationName || "";
+
+    if (provinceA === provinceB) {
+      if (cityA === cityB) return stationNameA.localeCompare(stationNameB);
+      return cityA.localeCompare(cityB);
     }
-    return a.province.localeCompare(b.province);
+    return provinceA.localeCompare(provinceB);
   }, []);
 
   const convertToJalali = useCallback((datetime) => {
@@ -68,7 +84,9 @@ const WeatherStations = () => {
     return weatherData
       .map((station) => {
         const info = informationData.find(
-          (s) => s.device === "SATA2" && s.device_id === station.device_id
+          (s) =>
+            s.device === "SATA2" &&
+            Number(s.device_id) === Number(station.device_id)
         );
         return {
           ...station,
@@ -110,7 +128,7 @@ const WeatherStations = () => {
             </thead>
             <tbody>
               {processedStationsData.map((station) => (
-                <tr key={station.slug}>
+                <tr key={station.slug || station.device_id}>
                   {isCompany && (
                     <td
                       className={`px-3 ${
@@ -138,7 +156,7 @@ const WeatherStations = () => {
                     <td className="px-3">
                       <button
                         className="btn btn-dark btn-sm"
-                        onClick={() => navigateToSataHistory(station.slug)}
+                        onClick={() => navigateToSataHistory(station)}
                       >
                         اطلاعات ایستگاه
                       </button>

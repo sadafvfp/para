@@ -21,11 +21,13 @@ const WeatherMap = () => {
 
   // Memoized modified weather data to prevent unnecessary re-renders
   const modifiedWeatherData = useMemo(() => {
+    if (!Array.isArray(weatherData) || !Array.isArray(informationData))
+      return [];
     return weatherData.map((station) => {
       const specificStationInformation = informationData.find(
         (specificStation) =>
           specificStation.device === "SATA2" &&
-          specificStation.device_id === station.device_id
+          Number(specificStation.device_id) === Number(station.device_id)
       );
       return { ...station, ...specificStationInformation };
     });

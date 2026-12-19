@@ -41,6 +41,8 @@ from .registry import DeviceSpec, get_device_spec
 from .sensor_codes import has_sensor_error
 from .utils import (
     THREE_MINUTE_INTERVAL,
+    apply_device_resolution,
+    apply_resolution,
     check_threshold,
     match_time_format,
     normalize_three_minute_datetime,
@@ -325,9 +327,10 @@ class IngestionService:
         data_status = IngestionService.classify_status(
             device_info, calibrated, thresholds
         )
+        resolved = apply_device_resolution(spec, calibrated)
         return IngestionService._handle_bucket(
             device_info,
-            calibrated,
+            resolved,
             data_status,
             effective_min_gap_map[data_status],
         )
@@ -410,18 +413,19 @@ class HistoryDataService:
     ):
         spec = get_device_spec(device_code)
         model = spec.model
-        identity = _extract_identity_from_payload(spec, validated_data)
+        resolved_data = apply_device_resolution(spec, validated_data)
+        identity = _extract_identity_from_payload(spec, resolved_data)
 
         measurement_kwargs = {
-            field: validated_data.get(field)
+            field: resolved_data.get(field)
             for field in spec.measurement_fields
-            if field in validated_data
+            if field in resolved_data
         }
         rows = [
             model(
-                created_datetime=validated_data["created_datetime"],
+                created_datetime=resolved_data["created_datetime"],
                 status=data_status,
-                error_code=validated_data.get("error_code"),
+                error_code=resolved_data.get("error_code"),
                 is_interpolated=False,
                 **identity,
                 **measurement_kwargs,
@@ -435,14 +439,14 @@ class HistoryDataService:
             and interpolate
             and spec.supports_interpolation
         ):
-            new_dt = validated_data["created_datetime"]
+            new_dt = resolved_data["created_datetime"]
             start = match_time_format(prev_dt, interval)
             end = match_time_format(new_dt, interval)
             gap = end - start
             if interval < gap < max_gap:
                 rows = (
                     HistoryDataService._interpolate(
-                        spec, identity, prev_data, validated_data, start, end, interval
+                        spec, identity, prev_data, resolved_data, start, end, interval
                     )
                     + rows
                 )
@@ -477,7 +481,10 @@ class HistoryDataService:
             ts = start + interval * step
             frac = (ts - start) / gap
             values = {
-                field: prev_data[field] + (new_data[field] - prev_data[field]) * frac
+                field: apply_resolution(
+                    prev_data[field] + (new_data[field] - prev_data[field]) * frac,
+                    spec.resolutions.get(field),
+                )
                 for field in numeric_fields
             }
             rows.append(
@@ -595,6 +602,7 @@ class HistoryDataService:
                 row_status = cls._resolve_batch_record_status(
                     device_info, bucket_name, item.get("error_code")
                 )
+                item = apply_device_resolution(spec, item)
                 prepared_records.append((row_status, item))
 
         all_timestamps = [item["created_datetime"] for _, item in prepared_records]

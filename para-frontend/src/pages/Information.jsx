@@ -139,9 +139,16 @@ const Information = () => {
     navigate(navigateUrl);
   };
 
-  const navigateToWeatherHistory = (theRouteUrl) => {
-    const navigateUrl = "/SATA-history/" + theRouteUrl;
-    navigate(navigateUrl);
+  const navigateToWeatherHistory = (station) => {
+    const routeParam = station.slug || station.device_id;
+    if (routeParam === undefined || routeParam === null) return;
+    const navigateUrl = "/SATA-history/" + routeParam;
+    navigate(navigateUrl, {
+      state: {
+        device_id: station.device_id,
+        device: station.device || "SATA2",
+      },
+    });
   };
 
   const convertToJalali = (x) => {
@@ -627,7 +634,7 @@ const Information = () => {
                           <button
                             className="btn btn-dark btn-sm"
                             onClick={() =>
-                              navigateToWeatherHistory(stationInfo.slug)
+                              navigateToWeatherHistory(stationInfo)
                             }
                           >
                             اطلاعات ایستگاه

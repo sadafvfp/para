@@ -1,4 +1,6 @@
 from datetime import timedelta
+from decimal import Decimal, ROUND_HALF_UP
+import math
 
 from django.utils import timezone
 
@@ -30,3 +32,46 @@ def check_threshold(value, valid_range):
     if min_value <= value <= max_value:
         return True
     return False
+
+
+def apply_resolution(value, resolution):
+    """
+    Round a finite numeric value to the nearest multiple of ``resolution`` using
+    Decimal ROUND_HALF_UP (e.g. resolution=0.1 turns 20.14 -> 20.1, 20.15 -> 20.2).
+    """
+    if value is None or resolution is None or isinstance(value, bool):
+        return value
+    if not isinstance(value, (int, float, Decimal)):
+        return value
+    if isinstance(value, float) and not math.isfinite(value):
+        return value
+    if isinstance(resolution, bool):
+        raise ValueError(f"Resolution must be a positive number, got {resolution!r}")
+
+    step = Decimal(str(resolution))
+    if step <= 0:
+        raise ValueError(f"Resolution must be positive, got {resolution!r}")
+
+    quantized = (Decimal(str(value)) / step).quantize(
+        Decimal("1"), rounding=ROUND_HALF_UP
+    ) * step
+    result = float(quantized)
+    return 0.0 if result == 0.0 else result
+
+
+def apply_device_resolution(spec, data):
+    """
+    Return a shallow copy of ``data`` with measurement fields quantized according
+    to ``spec.resolutions``. Never mutates the input dictionary.
+    """
+    result = dict(data)
+    if spec is None or not spec.resolutions:
+        return result
+
+    for field_name in spec.measurement_fields:
+        if field_name not in result:
+            continue
+        resolution = spec.resolutions.get(field_name)
+        if resolution is not None:
+            result[field_name] = apply_resolution(result[field_name], resolution)
+    return result

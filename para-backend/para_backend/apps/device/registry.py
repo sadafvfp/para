@@ -1,19 +1,28 @@
 from dataclasses import dataclass, field
 from datetime import timedelta
+import math
 from types import MappingProxyType
 from typing import Mapping
 
 from django.db import models
 
 from .constants import (
+    AIR_RESOLUTION,
     AIR_THRESHOLD,
     DEFAULT_MIN_GAP_MAP,
+    KIT_RESOLUTION,
     KIT_THRESHOLD,
+    MULTIGAS_RESOLUTION,
     MULTIGAS_THRESHOLD,
+    OSPLC1_RESOLUTION,
     OSPLC1_THRESHOLD,
+    PHMETER_RESOLUTION,
     PHMETER_THRESHOLD,
+    SOUND_RESOLUTION,
     SOUND_THRESHOLD,
+    STACK_RESOLUTION,
     STACK_THRESHOLD,
+    WEATHER_RESOLUTION,
     WEATHER_THRESHOLD,
 )
 from .models import (
@@ -54,6 +63,9 @@ class DeviceSpec:
     thresholds: Mapping[str, tuple[float, float]] = field(
         default_factory=lambda: MappingProxyType({})
     )
+    resolutions: Mapping[str, float | int] = field(
+        default_factory=lambda: MappingProxyType({})
+    )
     min_gap_map: Mapping[DataStatus, timedelta] = field(
         default_factory=lambda: MappingProxyType(DEFAULT_MIN_GAP_MAP)
     )
@@ -70,6 +82,16 @@ class DeviceSpec:
                 f"DeviceSpec '{self.code}' has required_fields not in measurement_fields: "
                 f"{sorted(missing_required)}"
             )
+        for param, step in self.resolutions.items():
+            if (
+                isinstance(step, bool)
+                or not isinstance(step, (int, float))
+                or not math.isfinite(step)
+                or step <= 0
+            ):
+                raise ValueError(
+                    f"DeviceSpec '{self.code}' has invalid resolution for '{param}': {step!r}"
+                )
 
 
 _OSPLC1_FIELDS = (
@@ -142,6 +164,7 @@ DEVICE_REGISTRY: dict[str, DeviceSpec] = {
         ),
         field_aliases=MappingProxyType({"name": "device_id"}),
         thresholds=MappingProxyType(AIR_THRESHOLD),
+        resolutions=MappingProxyType(AIR_RESOLUTION),
         cagg_views=(
             ("hourly_sapa", timedelta(hours=1)),
             ("daily_sapa", timedelta(days=1)),
@@ -155,6 +178,7 @@ DEVICE_REGISTRY: dict[str, DeviceSpec] = {
         required_fields=("pm10", "pm25", "temperature", "humidity"),
         field_aliases=MappingProxyType({"name": "device_id"}),
         thresholds=MappingProxyType(AIR_THRESHOLD),
+        resolutions=MappingProxyType(AIR_RESOLUTION),
         cagg_views=(
             ("hourly_ospm", timedelta(hours=1)),
             ("daily_ospm", timedelta(days=1)),
@@ -170,6 +194,7 @@ DEVICE_REGISTRY: dict[str, DeviceSpec] = {
         required_fields=("pm10", "pm25", "temperature", "humidity"),
         field_aliases=MappingProxyType({"name": "device_id"}),
         thresholds=MappingProxyType(AIR_THRESHOLD),
+        resolutions=MappingProxyType(AIR_RESOLUTION),
         cagg_views=(
             ("hourly_esps", timedelta(hours=1)),
             ("daily_esps", timedelta(days=1)),
@@ -217,6 +242,7 @@ DEVICE_REGISTRY: dict[str, DeviceSpec] = {
             }
         ),
         thresholds=MappingProxyType(AIR_THRESHOLD),
+        resolutions=MappingProxyType(AIR_RESOLUTION),
     ),
     DeviceType.SATA2.value: DeviceSpec(
         code=DeviceType.SATA2.value,
@@ -237,6 +263,7 @@ DEVICE_REGISTRY: dict[str, DeviceSpec] = {
         required_fields=(),
         field_aliases=MappingProxyType({"name": "device_id"}),
         thresholds=MappingProxyType(WEATHER_THRESHOLD),
+        resolutions=MappingProxyType(WEATHER_RESOLUTION),
         supports_interpolation=False,
     ),
     DeviceType.OSPL.value: DeviceSpec(
@@ -265,6 +292,7 @@ DEVICE_REGISTRY: dict[str, DeviceSpec] = {
             }
         ),
         thresholds=MappingProxyType(SOUND_THRESHOLD),
+        resolutions=MappingProxyType(SOUND_RESOLUTION),
     ),
     DeviceType.OSPLC1.value: DeviceSpec(
         code=DeviceType.OSPLC1.value,
@@ -274,6 +302,7 @@ DEVICE_REGISTRY: dict[str, DeviceSpec] = {
         required_fields=(),
         field_aliases=MappingProxyType({"name": "device_id"}),
         thresholds=MappingProxyType(OSPLC1_THRESHOLD),
+        resolutions=MappingProxyType(OSPLC1_RESOLUTION),
         supports_interpolation=False,
     ),
     DeviceType.OPSGA.value: DeviceSpec(
@@ -295,6 +324,7 @@ DEVICE_REGISTRY: dict[str, DeviceSpec] = {
         required_fields=(),
         field_aliases=MappingProxyType({"name": "device_id", "amb": "pressure"}),
         thresholds=MappingProxyType(STACK_THRESHOLD),
+        resolutions=MappingProxyType(STACK_RESOLUTION),
         supports_interpolation=False,
     ),
     DeviceType.PHMETER.value: DeviceSpec(
@@ -314,6 +344,7 @@ DEVICE_REGISTRY: dict[str, DeviceSpec] = {
         required_fields=(),
         field_aliases=MappingProxyType({"name": "device_id"}),
         thresholds=MappingProxyType(PHMETER_THRESHOLD),
+        resolutions=MappingProxyType(PHMETER_RESOLUTION),
         supports_interpolation=False,
     ),
     SubDeviceType.KIT.value: DeviceSpec(
@@ -331,6 +362,7 @@ DEVICE_REGISTRY: dict[str, DeviceSpec] = {
             }
         ),
         thresholds=MappingProxyType(KIT_THRESHOLD),
+        resolutions=MappingProxyType(KIT_RESOLUTION),
     ),
     SubDeviceType.MULTI_GAS.value: DeviceSpec(
         code=SubDeviceType.MULTI_GAS.value,
@@ -341,6 +373,7 @@ DEVICE_REGISTRY: dict[str, DeviceSpec] = {
         required_fields=(),
         field_aliases=MappingProxyType({"name": "device_id"}),
         thresholds=MappingProxyType(MULTIGAS_THRESHOLD),
+        resolutions=MappingProxyType(MULTIGAS_RESOLUTION),
     ),
 }
 
