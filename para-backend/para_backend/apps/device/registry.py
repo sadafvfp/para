@@ -167,7 +167,8 @@ DEVICE_REGISTRY: dict[str, DeviceSpec] = {
         resolutions=MappingProxyType(AIR_RESOLUTION),
         cagg_views=(
             ("hourly_sapa", timedelta(hours=1)),
-            ("daily_sapa", timedelta(days=1)),
+            ("hourly_sapa_temp", timedelta(hours=1)),
+            ("daily_sapa_temp", timedelta(days=1)),
         ),
     ),
     DeviceType.OSPM.value: DeviceSpec(
@@ -198,6 +199,8 @@ DEVICE_REGISTRY: dict[str, DeviceSpec] = {
         cagg_views=(
             ("hourly_esps", timedelta(hours=1)),
             ("daily_esps", timedelta(days=1)),
+            ("hourly_esps_temp", timedelta(hours=1)),
+            ("daily_esps_temp", timedelta(days=1)),
         ),
     ),
     DeviceType.SATA.value: DeviceSpec(
@@ -243,6 +246,11 @@ DEVICE_REGISTRY: dict[str, DeviceSpec] = {
         ),
         thresholds=MappingProxyType(AIR_THRESHOLD),
         resolutions=MappingProxyType(AIR_RESOLUTION),
+        cagg_views=(
+            ("hourly_sata", timedelta(hours=1)),
+            ("hourly_sata_temp", timedelta(hours=1)),
+            ("daily_sata_temp", timedelta(days=1)),
+        ),
     ),
     DeviceType.SATA2.value: DeviceSpec(
         code=DeviceType.SATA2.value,
@@ -293,6 +301,12 @@ DEVICE_REGISTRY: dict[str, DeviceSpec] = {
         ),
         thresholds=MappingProxyType(SOUND_THRESHOLD),
         resolutions=MappingProxyType(SOUND_RESOLUTION),
+        cagg_views=(
+            ("thirty_min_ospl", timedelta(minutes=30)),
+            ("hourly_ospl", timedelta(hours=1)),
+            ("nighttime_leq", timedelta(days=1)),
+            ("daytime_leq_cagg", timedelta(days=1)),
+        ),
     ),
     DeviceType.OSPLC1.value: DeviceSpec(
         code=DeviceType.OSPLC1.value,

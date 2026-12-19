@@ -12,6 +12,7 @@ from para_backend.apps.device.models import (
     DeviceStatus,
     DeviceType,
     ESPS,
+    ESPSDaily,
     Granularity,
     Kit,
     LatestData,
@@ -19,6 +20,11 @@ from para_backend.apps.device.models import (
     OPSGA,
     OSPL,
     OSPLC1,
+    OSPLDaily,
+    OSPLDaytime,
+    OSPLHourly,
+    OSPLNighttime,
+    OSPLThirtyMin,
     OSPM,
     OSPMDaily,
     OSPMHourly,
@@ -28,6 +34,8 @@ from para_backend.apps.device.models import (
     SAPAHourly,
     SATA,
     SATA2,
+    SATADaily,
+    SATAHourly,
     SubDevice,
     SubDeviceType,
 )
@@ -957,16 +965,41 @@ def test_all_device_tables_are_timescaledb_hypertables_and_caggs_refresh():
         )
         actual = {row[0] for row in cursor.fetchall()}
 
-    assert expected_hypertables.issubset(actual)
+        # Verify all continuous aggregates have materialized_only = true
+        cursor.execute(
+            "SELECT view_name, materialized_only FROM timescaledb_information.continuous_aggregates"
+        )
+        cagg_flags = dict(cursor.fetchall())
 
-    # Insert historical OSPM + SAPA readings (including a SUSPICIOUS row that must be excluded)
-    ts_base = (timezone.localtime(timezone.now()) - timedelta(days=2)).replace(
-        hour=11, minute=0, second=0, microsecond=0
+        # Verify refresh & compression policy jobs were registered
+        cursor.execute(
+            "SELECT count(*) FROM timescaledb_information.jobs WHERE proc_name = 'policy_refresh_continuous_aggregate'"
+        )
+        refresh_job_count = cursor.fetchone()[0]
+        cursor.execute(
+            "SELECT count(*) FROM timescaledb_information.jobs WHERE proc_name = 'policy_compression'"
+        )
+        compression_job_count = cursor.fetchone()[0]
+
+    assert expected_hypertables.issubset(actual)
+    assert len(cagg_flags) == 18
+    assert all(flag is True for flag in cagg_flags.values())
+    assert refresh_job_count == 18
+    assert compression_job_count == 11
+
+    # ------------------------------------------------------------------
+    # Air CAGGs, EPA 75% completeness (>=18h & >=6/8h rolling), and DailyAQI
+    # AQI day runs 10:00+03:30 -> next day 10:00+03:30 (= 11 AM -> 11 AM)
+    # ------------------------------------------------------------------
+    day_start = (timezone.localtime(timezone.now()) - timedelta(days=3)).replace(
+        hour=10, minute=0, second=0, microsecond=0
     )
+
+    # 1. Incomplete day (< 18 hours) for OSPM 950 -> hourly populates, daily returns NULL
     OSPM.objects.bulk_create(
         [
             OSPM(
-                created_datetime=ts_base,
+                created_datetime=day_start + timedelta(hours=1),
                 device_id=950,
                 pm10=20.0,
                 pm25=10.0,
@@ -975,7 +1008,7 @@ def test_all_device_tables_are_timescaledb_hypertables_and_caggs_refresh():
                 status=DataStatus.PRODUCTION,
             ),
             OSPM(
-                created_datetime=ts_base + timedelta(minutes=3),
+                created_datetime=day_start + timedelta(hours=1, minutes=3),
                 device_id=950,
                 pm10=40.0,
                 pm25=20.0,
@@ -983,8 +1016,9 @@ def test_all_device_tables_are_timescaledb_hypertables_and_caggs_refresh():
                 humidity=50.0,
                 status=DataStatus.PRODUCTION,
             ),
+            # Suspicious row must be excluded from CAGG
             OSPM(
-                created_datetime=ts_base + timedelta(minutes=6),
+                created_datetime=day_start + timedelta(hours=1, minutes=6),
                 device_id=950,
                 pm10=9999.0,
                 pm25=9999.0,
@@ -994,44 +1028,219 @@ def test_all_device_tables_are_timescaledb_hypertables_and_caggs_refresh():
             ),
         ]
     )
-    # Single-record SAPA batch tests start == end padding in refresh_for_device
-    SAPA.objects.create(
-        created_datetime=ts_base,
-        device_id=951,
-        pm10=50.0,
-        pm25=25.0,
-        so2=10.0,
-        no2=20.0,
-        o3=30.0,
-        co=4.0,
-        temperature=21.0,
-        humidity=42.0,
-        status=DataStatus.PRODUCTION,
+
+    # 2. Complete 24-hour AQI day (10:00 -> next day 09:00) for OSPM 951, ESPS 952, SAPA 953, SATA 954
+    ospm_rows, esps_rows, sapa_rows, sata_rows = [], [], [], []
+    for h in range(24):
+        ts = day_start + timedelta(hours=h)
+        ospm_rows.append(
+            OSPM(
+                created_datetime=ts,
+                device_id=951,
+                pm10=30.0,
+                pm25=15.0,
+                temperature=20.0,
+                humidity=40.0,
+                status=DataStatus.PRODUCTION,
+            )
+        )
+        esps_rows.append(
+            ESPS(
+                created_datetime=ts,
+                device_id=952,
+                pm10=25.0,
+                pm25=12.0,
+                temperature=21.0,
+                humidity=45.0,
+                status=DataStatus.PRODUCTION,
+            )
+        )
+        # Put an 8-hour CO & O3 peak across hours 4..11 (14:00..21:00, straddling 18:00!)
+        # to verify TRUE rolling 8-hour window captures the full 8-hour peak.
+        in_peak = 4 <= h <= 11
+        co_val = 8000.0 if in_peak else 1000.0
+        o3_val = 90.0 if in_peak else 20.0
+        no2_val = 120.0 if h == 7 else 30.0
+        so2_val = 80.0 if h == 7 else 10.0
+
+        sapa_rows.append(
+            SAPA(
+                created_datetime=ts,
+                device_id=953,
+                pm10=40.0,
+                pm25=20.0,
+                so2=so2_val,
+                no2=no2_val,
+                o3=o3_val,
+                co=co_val,
+                temperature=22.0,
+                humidity=42.0,
+                status=DataStatus.PRODUCTION,
+            )
+        )
+        sata_rows.append(
+            SATA(
+                created_datetime=ts,
+                device_id=954,
+                pm10=50.0,
+                pm25=22.0,
+                so2=so2_val,
+                no2=no2_val,
+                o3=o3_val,
+                co=co_val,
+                temperature=23.0,
+                humidity=38.0,
+                pressure=101.0,
+                wind_speed=3.0,
+                wind_direction=180.0,
+                spl=55.0,
+                tvoc=0.4,
+                status=DataStatus.PRODUCTION,
+            )
+        )
+
+    OSPM.objects.bulk_create(ospm_rows)
+    ESPS.objects.bulk_create(esps_rows)
+    SAPA.objects.bulk_create(sapa_rows)
+    SATA.objects.bulk_create(sata_rows)
+
+    day_end = day_start + timedelta(hours=23)
+    for code in ("OSPM", "ESPS", "SAPA", "SATA"):
+        ContinuousAggregateService.refresh_for_device(code, day_start, day_end)
+
+    # Incomplete OSPM 950: hourly avg excludes suspicious row, daily returns NULL (< 18h)
+    hourly_950 = OSPMHourly.objects.get(device_id=950)
+    assert hourly_950.pm10 == pytest.approx(30.0)
+    assert hourly_950.pm10_min == pytest.approx(20.0)
+    assert hourly_950.pm10_max == pytest.approx(40.0)
+    daily_950 = OSPMDaily.objects.get(device_id=950)
+    assert daily_950.pm10 is None
+    assert daily_950.pm10_count == 1
+
+    # Complete OSPM 951 & ESPS 952
+    daily_951 = OSPMDaily.objects.get(device_id=951)
+    assert daily_951.pm10 == pytest.approx(30.0)
+    assert daily_951.pm10_count == 24
+    daily_952 = ESPSDaily.objects.get(device_id=952)
+    assert daily_952.pm25 == pytest.approx(12.0)
+
+    # Complete SAPA 953 & SATA 954: rolling 8h max captures the full 8000 CO / 90 O3 peak!
+    assert SAPAHourly.objects.filter(device_id=953).count() == 24
+    assert SATAHourly.objects.filter(device_id=954).count() == 24
+    daily_sapa = SAPADaily.objects.get(device_id=953)
+    assert daily_sapa.pm10 == pytest.approx(40.0)
+    assert daily_sapa.co == pytest.approx(8000.0)
+    assert daily_sapa.o3_8h == pytest.approx(90.0)
+    assert daily_sapa.o3_1h == pytest.approx(90.0)
+    assert daily_sapa.no2 == pytest.approx(120.0)
+    assert daily_sapa.so2_1h == pytest.approx(80.0)
+    assert daily_sapa.so2_24h == pytest.approx((80.0 + 23 * 10.0) / 24.0)
+
+    daily_sata = SATADaily.objects.get(device_id=954)
+    assert daily_sata.pm10 == pytest.approx(50.0)
+    assert daily_sata.co == pytest.approx(8000.0)
+    assert daily_sata.o3_8h == pytest.approx(90.0)
+
+    # ------------------------------------------------------------------
+    # Sound 3-level hierarchy: 30m -> 1h -> nighttime (22-07) & daytime (07-22) -> daily_leq (Ldn)
+    # ------------------------------------------------------------------
+    sound_start = (timezone.localtime(timezone.now()) - timedelta(days=3)).replace(
+        hour=22, minute=0, second=0, microsecond=0
     )
+    ospl_rows = []
+    # 9 nighttime hours (22:00 -> 06:59): constant 50 dB, humidity=60, pressure=100, temp=15
+    for h in range(9):
+        ts = sound_start + timedelta(hours=h)
+        ospl_rows.append(
+            OSPL(
+                created_datetime=ts,
+                device_id=960,
+                leq=50.0,
+                spl=48.0,
+                humidity=60.0,
+                pressure=100.0,
+                temperature=15.0,
+                status=DataStatus.PRODUCTION,
+            )
+        )
+    # Add an all-NULL leq 30-min bucket and a SUSPICIOUS 200 dB row (must be safely ignored!)
+    ospl_rows.append(
+        OSPL(
+            created_datetime=sound_start + timedelta(minutes=30),
+            device_id=960,
+            leq=None,
+            humidity=None,
+            pressure=None,
+            temperature=None,
+            status=DataStatus.PRODUCTION,
+        )
+    )
+    ospl_rows.append(
+        OSPL(
+            created_datetime=sound_start + timedelta(minutes=3),
+            device_id=960,
+            leq=200.0,
+            humidity=10.0,
+            pressure=100.0,
+            temperature=15.0,
+            status=DataStatus.SUSPICIOUS,
+        )
+    )
+    # 15 daytime hours (07:00 -> 21:59): constant 60 dB, humidity=40, pressure=102, temp=28
+    for h in range(9, 24):
+        ts = sound_start + timedelta(hours=h)
+        ospl_rows.append(
+            OSPL(
+                created_datetime=ts,
+                device_id=960,
+                leq=60.0,
+                spl=62.0,
+                humidity=40.0,
+                pressure=102.0,
+                temperature=28.0,
+                status=DataStatus.PRODUCTION,
+            )
+        )
+    OSPL.objects.bulk_create(ospl_rows)
 
     ContinuousAggregateService.refresh_for_device(
-        "OSPM", ts_base, ts_base + timedelta(minutes=3)
+        "OSPL", sound_start, sound_start + timedelta(hours=23)
     )
-    ContinuousAggregateService.refresh_for_device("SAPA", ts_base, ts_base)
 
-    hourly_ospm = OSPMHourly.objects.filter(device_id=950).first()
-    assert hourly_ospm is not None
-    assert hourly_ospm.pm10 == pytest.approx(30.0)
-    assert hourly_ospm.pm10_min == pytest.approx(20.0)
-    assert hourly_ospm.pm10_max == pytest.approx(40.0)
-    assert hourly_ospm.temperature_min == pytest.approx(20.0)
-    assert hourly_ospm.temperature_max == pytest.approx(24.0)
+    # 30-min online sound index (including safe NULL bucket)
+    null_bucket = OSPLThirtyMin.objects.get(
+        device_id=960, created_datetime=sound_start + timedelta(minutes=30)
+    )
+    assert null_bucket.leq is None
+    assert null_bucket.leq_count == 0
+    first_30m = OSPLThirtyMin.objects.get(device_id=960, created_datetime=sound_start)
+    assert first_30m.leq == pytest.approx(50.0)
 
-    daily_ospm = OSPMDaily.objects.filter(device_id=950).first()
-    assert daily_ospm is not None
-    assert daily_ospm.pm10 == pytest.approx(30.0)
+    # Hierarchical 1-hour OSPL
+    assert OSPLHourly.objects.filter(device_id=960).count() == 24
+    first_hour = OSPLHourly.objects.get(device_id=960, created_datetime=sound_start)
+    assert first_hour.leq == pytest.approx(50.0)
 
-    hourly_sapa = SAPAHourly.objects.filter(device_id=951).first()
-    assert hourly_sapa is not None
-    assert hourly_sapa.so2 == pytest.approx(10.0)
-    assert hourly_sapa.co == pytest.approx(4.0)
+    # Nighttime (22:00-07:00) & Daytime (07:00-22:00, labeled at 00:00+03:30)
+    night = OSPLNighttime.objects.get(device_id=960)
+    assert night.leq == pytest.approx(50.0)
+    assert night.leq_count == 9
+    assert night.created_datetime == sound_start
 
-    daily_sapa = SAPADaily.objects.filter(device_id=951).first()
-    assert daily_sapa is not None
-    assert daily_sapa.pm10 == pytest.approx(50.0)
-    assert daily_sapa.no2 == pytest.approx(20.0)
+    day_sound = OSPLDaytime.objects.get(device_id=960)
+    assert day_sound.leq == pytest.approx(60.0)
+    assert day_sound.leq_count == 15
+    assert day_sound.created_datetime == sound_start + timedelta(hours=2)
+
+    # Daily Ldn: Ld=60 (15h) and Ln=50 (+10 dB penalty = 60, 9h) => Ldn = exactly 60.0 dB!
+    daily_sound = OSPLDaily.objects.get(device_id=960)
+    assert daily_sound.created_datetime == sound_start + timedelta(hours=2)
+    assert daily_sound.leq == pytest.approx(60.0)
+    assert daily_sound.daytime_leq == pytest.approx(60.0)
+    assert daily_sound.nighttime_leq == pytest.approx(50.0)
+    assert daily_sound.leq_min == pytest.approx(50.0)
+    assert daily_sound.leq_max == pytest.approx(60.0)
+    assert daily_sound.humidity == pytest.approx((15 * 40.0 + 9 * 60.0) / 24.0)
+    assert daily_sound.pressure == pytest.approx((15 * 102.0 + 9 * 100.0) / 24.0)
+    assert daily_sound.temperature_min == pytest.approx(15.0)
+    assert daily_sound.temperature_max == pytest.approx(28.0)

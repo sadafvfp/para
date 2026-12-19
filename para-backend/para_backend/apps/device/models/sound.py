@@ -1,7 +1,12 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
-from .base import BaseMainDeviceReading, TemperatureHumidityMixin
+from .base import (
+    BaseAggregateReading,
+    BaseMainDeviceReading,
+    TemperatureHumidityAggMixin,
+    TemperatureHumidityMixin,
+)
 
 
 class OSPL(BaseMainDeviceReading, TemperatureHumidityMixin):
@@ -63,3 +68,96 @@ class OSPLC1(BaseMainDeviceReading):
     class Meta:
         managed = False
         db_table = "device_osplc1"
+
+
+# ---------------------------------------------------------------------------
+# Sound continuous aggregate & daily Ldn models (unmanaged views)
+# ---------------------------------------------------------------------------
+
+
+class OSPLThirtyMin(BaseAggregateReading, TemperatureHumidityAggMixin):
+    """30-minute online sound index (LAeq,30min)."""
+
+    created_datetime = models.DateTimeField(_("Bucket"), db_column="bucket")
+    leq = models.FloatField(_("LEQ (30m)"), null=True, blank=True)
+    leq_count = models.IntegerField(_("LEQ Count"), null=True, blank=True)
+    leq_min = models.FloatField(_("LEQ Min"), null=True, blank=True)
+    leq_max = models.FloatField(_("LEQ Max"), null=True, blank=True)
+    pressure = models.FloatField(_("Pressure"), null=True, blank=True)
+    pk = models.CompositePrimaryKey("created_datetime", "device_id")
+
+    class Meta:
+        managed = False
+        db_table = "thirty_min_ospl"
+
+
+class OSPLHourly(BaseAggregateReading, TemperatureHumidityAggMixin):
+    """1-hour OSPL sound aggregate (hierarchical on top of thirty_min_ospl)."""
+
+    created_datetime = models.DateTimeField(_("Hour"), db_column="hour")
+    leq = models.FloatField(_("LEQ (1h)"), null=True, blank=True)
+    leq_min = models.FloatField(_("LEQ Min"), null=True, blank=True)
+    leq_max = models.FloatField(_("LEQ Max"), null=True, blank=True)
+    pressure = models.FloatField(_("Pressure"), null=True, blank=True)
+    pk = models.CompositePrimaryKey("created_datetime", "device_id")
+
+    class Meta:
+        managed = False
+        db_table = "hourly_ospl"
+
+
+class _OSPLPeriodBase(BaseAggregateReading):
+    created_datetime = models.DateTimeField(_("Day"), db_column="day")
+    leq = models.FloatField(_("LEQ"), null=True, blank=True)
+    leq_min = models.FloatField(_("LEQ Min"), null=True, blank=True)
+    leq_max = models.FloatField(_("LEQ Max"), null=True, blank=True)
+    leq_count = models.IntegerField(_("LEQ Count"), null=True, blank=True)
+    humidity = models.FloatField(_("Humidity Sum"), null=True, blank=True)
+    humidity_count = models.IntegerField(_("Humidity Count"), null=True, blank=True)
+    pressure = models.FloatField(_("Pressure Sum"), null=True, blank=True)
+    pressure_count = models.IntegerField(_("Pressure Count"), null=True, blank=True)
+    temperature_min = models.FloatField(_("Minimum Temperature"), null=True, blank=True)
+    temperature_max = models.FloatField(_("Maximum Temperature"), null=True, blank=True)
+
+    class Meta:
+        abstract = True
+
+
+class OSPLDaytime(_OSPLPeriodBase):
+    """Daytime (07:00 -> 22:00) sound aggregate labeled at 00:00+03:30."""
+
+    pk = models.CompositePrimaryKey("created_datetime", "device_id")
+
+    class Meta:
+        managed = False
+        db_table = "daytime_leq"
+
+
+class OSPLNighttime(_OSPLPeriodBase):
+    """Nighttime (22:00 -> 07:00) sound aggregate labeled at 22:00+03:30."""
+
+    pk = models.CompositePrimaryKey("created_datetime", "device_id")
+
+    class Meta:
+        managed = False
+        db_table = "nighttime_leq"
+
+
+class OSPLDaily(BaseAggregateReading):
+    """Daily Day-Night Sound Level (Ldn) combining daytime (15h) and nighttime (9h + 10 dB)."""
+
+    created_datetime = models.DateTimeField(_("Day"), db_column="day")
+    leq = models.FloatField(_("Daily Ldn"), null=True, blank=True)
+    daytime_leq = models.FloatField(_("Daytime LEQ"), null=True, blank=True)
+    nighttime_leq = models.FloatField(_("Nighttime LEQ"), null=True, blank=True)
+    leq_min = models.FloatField(_("LEQ Min"), null=True, blank=True)
+    leq_max = models.FloatField(_("LEQ Max"), null=True, blank=True)
+    humidity = models.FloatField(_("Humidity"), null=True, blank=True)
+    pressure = models.FloatField(_("Pressure"), null=True, blank=True)
+    temperature_min = models.FloatField(_("Minimum Temperature"), null=True, blank=True)
+    temperature_max = models.FloatField(_("Maximum Temperature"), null=True, blank=True)
+    pk = models.CompositePrimaryKey("created_datetime", "device_id")
+
+    class Meta:
+        managed = False
+        db_table = "daily_leq"

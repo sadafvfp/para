@@ -14,7 +14,9 @@ from .base import (
 )
 
 
-class SAPA(BaseMainDeviceReading, ParticleMixin, GasMixin, TemperatureHumidityMixin, FlowMixin):
+class SAPA(
+    BaseMainDeviceReading, ParticleMixin, GasMixin, TemperatureHumidityMixin, FlowMixin
+):
     class Meta:
         managed = False
         db_table = "device_sapa"
@@ -32,7 +34,9 @@ class OSPM(BaseMainDeviceReading, ParticleMixin, TemperatureHumidityMixin, FlowM
         db_table = "device_ospm"
 
 
-class SATA(BaseMainDeviceReading, ParticleMixin, GasMixin, TemperatureHumidityMixin, FlowMixin):
+class SATA(
+    BaseMainDeviceReading, ParticleMixin, GasMixin, TemperatureHumidityMixin, FlowMixin
+):
     pressure = models.FloatField(_("Pressure"), null=True, blank=True)
     wind_speed = models.FloatField(_("Wind Speed"), null=True, blank=True)
     wind_direction = models.FloatField(_("Wind Direction"), null=True, blank=True)
@@ -59,7 +63,11 @@ class SATA2(BaseMainDeviceReading, TemperatureHumidityMixin):
         db_table = "device_sata2"
 
 
-# Continuous aggregate models (no status / error_code / is_interpolated columns)
+# ---------------------------------------------------------------------------
+# Continuous aggregate & daily EPA concentration models (unmanaged views)
+# ---------------------------------------------------------------------------
+
+
 class SAPAHourly(
     BaseAggregateReading, ParticleAggMixin, GasAggMixin, TemperatureHumidityAggMixin
 ):
@@ -71,13 +79,20 @@ class SAPAHourly(
         db_table = "hourly_sapa"
 
 
-class SAPADaily(BaseAggregateReading, ParticleAggMixin, GasAggMixin):
-    created_datetime = models.DateTimeField(_("Created Datetime"), db_column="day")
+class SATAHourly(
+    BaseAggregateReading, ParticleAggMixin, GasAggMixin, TemperatureHumidityAggMixin
+):
+    created_datetime = models.DateTimeField(_("Created Datetime"), db_column="hour")
+    pressure = models.FloatField(_("Pressure"), null=True, blank=True)
+    wind_speed = models.FloatField(_("Wind Speed"), null=True, blank=True)
+    wind_direction = models.FloatField(_("Wind Direction"), null=True, blank=True)
+    spl = models.FloatField(_("SPL"), null=True, blank=True)
+    tvoc = models.FloatField(_("TVOC"), null=True, blank=True)
     pk = models.CompositePrimaryKey("created_datetime", "device_id")
 
     class Meta:
         managed = False
-        db_table = "daily_sapa"
+        db_table = "hourly_sata"
 
 
 class OSPMHourly(BaseAggregateReading, ParticleAggMixin, TemperatureHumidityAggMixin):
@@ -89,15 +104,6 @@ class OSPMHourly(BaseAggregateReading, ParticleAggMixin, TemperatureHumidityAggM
         db_table = "hourly_ospm"
 
 
-class OSPMDaily(BaseAggregateReading, ParticleAggMixin):
-    created_datetime = models.DateTimeField(_("Created Datetime"), db_column="day")
-    pk = models.CompositePrimaryKey("created_datetime", "device_id")
-
-    class Meta:
-        managed = False
-        db_table = "daily_ospm"
-
-
 class ESPSHourly(BaseAggregateReading, ParticleAggMixin, TemperatureHumidityAggMixin):
     created_datetime = models.DateTimeField(_("Created Datetime"), db_column="hour")
     pk = models.CompositePrimaryKey("created_datetime", "device_id")
@@ -107,8 +113,59 @@ class ESPSHourly(BaseAggregateReading, ParticleAggMixin, TemperatureHumidityAggM
         db_table = "hourly_esps"
 
 
-class ESPSDaily(BaseAggregateReading, ParticleAggMixin):
+class _DailyGasParticleConcentrationsMixin(models.Model):
+    """EPA daily AQI concentrations (10:00->10:00 Asia/Tehran = 11 AM to 11 AM)."""
+
+    pm10 = models.FloatField(_("PM10 (24h)"), null=True, blank=True)
+    pm25 = models.FloatField(_("PM2.5 (24h)"), null=True, blank=True)
+    so2_24h = models.FloatField(_("SO2 (24h)"), null=True, blank=True)
+    so2_1h = models.FloatField(_("SO2 (1h max)"), null=True, blank=True)
+    no2 = models.FloatField(_("NO2 (1h max)"), null=True, blank=True)
+    co = models.FloatField(_("CO (8h rolling max)"), null=True, blank=True)
+    o3_8h = models.FloatField(_("O3 (8h rolling max)"), null=True, blank=True)
+    o3_1h = models.FloatField(_("O3 (1h max)"), null=True, blank=True)
+
+    class Meta:
+        abstract = True
+
+
+class SAPADaily(BaseAggregateReading, _DailyGasParticleConcentrationsMixin):
     created_datetime = models.DateTimeField(_("Created Datetime"), db_column="day")
+    pk = models.CompositePrimaryKey("created_datetime", "device_id")
+
+    class Meta:
+        managed = False
+        db_table = "daily_sapa"
+
+
+class SATADaily(BaseAggregateReading, _DailyGasParticleConcentrationsMixin):
+    created_datetime = models.DateTimeField(_("Created Datetime"), db_column="day")
+    pk = models.CompositePrimaryKey("created_datetime", "device_id")
+
+    class Meta:
+        managed = False
+        db_table = "daily_sata"
+
+
+class OSPMDaily(BaseAggregateReading):
+    created_datetime = models.DateTimeField(_("Created Datetime"), db_column="day")
+    pm10 = models.FloatField(_("PM10 (24h)"), null=True, blank=True)
+    pm10_count = models.IntegerField(_("PM10 Valid Hours"), null=True, blank=True)
+    pm25 = models.FloatField(_("PM2.5 (24h)"), null=True, blank=True)
+    pm25_count = models.IntegerField(_("PM2.5 Valid Hours"), null=True, blank=True)
+    pk = models.CompositePrimaryKey("created_datetime", "device_id")
+
+    class Meta:
+        managed = False
+        db_table = "daily_ospm"
+
+
+class ESPSDaily(BaseAggregateReading):
+    created_datetime = models.DateTimeField(_("Created Datetime"), db_column="day")
+    pm10 = models.FloatField(_("PM10 (24h)"), null=True, blank=True)
+    pm10_count = models.IntegerField(_("PM10 Valid Hours"), null=True, blank=True)
+    pm25 = models.FloatField(_("PM2.5 (24h)"), null=True, blank=True)
+    pm25_count = models.IntegerField(_("PM2.5 Valid Hours"), null=True, blank=True)
     pk = models.CompositePrimaryKey("created_datetime", "device_id")
 
     class Meta:
