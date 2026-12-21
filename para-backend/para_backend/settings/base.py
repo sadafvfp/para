@@ -582,3 +582,6 @@ OFFLINE_DEVICE_NOTIFY_DEVICE_USERS = (
 OFFLINE_DEVICE_MONITOR_TEST_DEVICES = (
     get_env_var("OFFLINE_DEVICE_MONITOR_TEST_DEVICES", "False") == "True"
 )
+
+# US EPA AQI breakpoint profile: "legacy" (EPA-454/B-18-007, default) or "epa_2024" (EPA-454/B-24-002)
+AQI_STANDARD = get_env_var("AQI_STANDARD", "legacy")

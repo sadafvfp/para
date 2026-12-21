@@ -3,7 +3,7 @@ from rest_framework import serializers
 from para_backend.apps.device.models import LatestData
 from para_backend.apps.custom.serializers.fields import PersianDateTimeField
 
-from .base import DeviceSerializer, AirDataSerializer
+from .base import DeviceSerializer, serialize_latest_air_data
 
 
 class LatestBaseSerializer(serializers.ModelSerializer):
@@ -16,4 +16,7 @@ class LatestBaseSerializer(serializers.ModelSerializer):
 
 
 class AirLatestSerializer(LatestBaseSerializer):
-    data = AirDataSerializer()
+    data = serializers.SerializerMethodField()
+
+    def get_data(self, obj):
+        return serialize_latest_air_data(obj, context=self.context)

@@ -5,6 +5,7 @@ from django.db import OperationalError, connection
 from django.utils import timezone
 import pytest
 
+from para_backend.apps.aqi.AQICalculator import AQICalculator
 from para_backend.apps.aqi.nowcast import (
     calculate_pm_nowcast,
     calculate_trailing_average,
@@ -94,16 +95,16 @@ class TestEPANowCastMath:
             {i: 10.0 for i in range(6)}, window_hours=8, min_valid=6
         ) == pytest.approx(10.0)
 
-    def test_compute_air_nowcast_payload_with_gases_and_resolution(self):
+    def test_compute_air_nowcast_payload_preserves_unrounded_values_for_epa_truncation(self):
         anchor = timezone.datetime(
             2026, 9, 20, 13, 0, tzinfo=timezone.get_current_timezone()
         )
         rows = [
             {
                 "hour": anchor - timedelta(hours=lag),
-                "pm10": 40.0 + (lag % 2),
-                "pm25": 20.0,
-                "co": 1200.14,
+                "pm10": 54.96,
+                "pm25": 12.06,
+                "co": 4450.0,
                 "no2": 35.56,
                 "so2": 12.24,
                 "o3": 50.0,
@@ -119,13 +120,58 @@ class TestEPANowCastMath:
         )
         assert payload is not None
         assert payload["device_id"] == 101
-        assert payload["pm25"] == 20.0
-        assert payload["co"] == 1200.1
-        assert payload["no2"] == 35.6
-        assert payload["so2_1h"] == 12.2
-        assert payload["so2_24h"] == 12.2
-        assert payload["o3_8h"] == 50.0
-        assert payload["o3_1h"] == 50.0
+        # Must NOT round 12.06 -> 12.1 or 54.96 -> 55.0 before EPA truncation!
+        assert payload["pm10"] == pytest.approx(54.96)
+        assert payload["pm25"] == pytest.approx(12.06)
+        assert payload["co"] == pytest.approx(4450.0)
+        assert payload["no2"] == pytest.approx(35.56)
+        assert payload["so2_1h"] == pytest.approx(12.24)
+        assert payload["so2_24h"] == pytest.approx(12.24)
+        assert payload["o3_8h"] == pytest.approx(50.0)
+        assert payload["o3_1h"] == pytest.approx(50.0)
+        assert AQICalculator.PM10(payload["pm10"]) == 50
+        assert AQICalculator.PM25(payload["pm25"]) == 50
+        assert AQICalculator.CO(payload["co"]) == 50
+
+    def test_nowcast_ignores_offline_so2_24h_only_rows_below_305_ppb(self):
+        anchor = timezone.datetime(
+            2026, 9, 20, 13, 0, tzinfo=timezone.get_current_timezone()
+        )
+        # Station offline for the last 3 hours (lags 0, 1, 2 missing), 21 older hours valid:
+        # pm10/pm25/co/o3_8h/no2/so2_1h/o3_1h are all None, only so2_24h has >= 18 valid hours.
+        rows_low_so2 = [
+            {
+                "hour": anchor - timedelta(hours=lag),
+                "pm10": 30.0,
+                "pm25": 15.0,
+                "co": 1000.0,
+                "no2": 20.0,
+                "so2": 12.0,
+                "o3": 35.0,
+            }
+            for lag in range(3, 24)
+        ]
+        assert (
+            compute_air_nowcast_payload(
+                device_id=101,
+                hourly_rows=rows_low_so2,
+                anchor_hour=anchor,
+                include_gases=True,
+            )
+            is None
+        )
+
+        # However, if 24h SO2 >= 305 ppb (AQI >= 201 emergency), it MUST still emit!
+        rows_high_so2 = [{**r, "so2": 350.0} for r in rows_low_so2]
+        high_payload = compute_air_nowcast_payload(
+            device_id=101,
+            hourly_rows=rows_high_so2,
+            anchor_hour=anchor,
+            include_gases=True,
+        )
+        assert high_payload is not None
+        assert high_payload["so2_24h"] == pytest.approx(350.0)
+        assert AQICalculator.SO2(value_24h=high_payload["so2_24h"]) == 216
 
     def test_current_aqi_day_start_handles_before_and_after_10am(self):
         tz = timezone.get_current_timezone()
@@ -446,13 +492,11 @@ def test_end_to_end_nowcast_hourly_and_daily_latest_sync_for_air_and_sound():
     )
     assert nowcast_count == 4
 
-    # Expected NowCast for pm10 (100 at lag 0, 20 at lags 1..11 => w=0.5)
+    # Expected exact unrounded NowCast for pm10 (100 at lag 0, 20 at lags 1..11 => w=0.5)
     w = 0.5
-    expected_pm10_nc = round(
-        (100.0 + sum(20.0 * (w**i) for i in range(1, 12)))
-        / sum(w**i for i in range(12)),
-        1,
-    )
+    expected_pm10_nc = (
+        100.0 + sum(20.0 * (w**i) for i in range(1, 12))
+    ) / sum(w**i for i in range(12))
 
     sapa_nc = LatestData.objects.get(
         device=sapa_dev,
@@ -559,7 +603,7 @@ def test_end_to_end_nowcast_hourly_and_daily_latest_sync_for_air_and_sound():
     assert ospl_d.data["daytime_leq"] == 60.0
     assert ospl_d.data["nighttime_leq"] == 50.0
     assert ospl_d.data["humidity"] == pytest.approx(
-        round((15 * 40.0 + 9 * 60.0) / 24.0, 1)
+        (15 * 40.0 + 9 * 60.0) / 24.0
     )
 
     # 4. Sync Daily Temperature (granularity = 20) for all 4 air devices
@@ -741,14 +785,14 @@ def test_end_to_end_nowcast_hourly_and_daily_latest_sync_for_air_and_sound():
     daily_sapa_view = SAPADaily.objects.get(
         device_id=1001, created_datetime=completed_day_start
     )
-    assert end_of_day_r24.pm10 == pytest.approx(round(daily_sapa_view.pm10, 1))
-    assert end_of_day_r24.pm25 == pytest.approx(round(daily_sapa_view.pm25, 1))
-    assert end_of_day_r24.co == pytest.approx(round(daily_sapa_view.co, 1))
-    assert end_of_day_r24.o3_8h == pytest.approx(round(daily_sapa_view.o3_8h, 1))
+    assert end_of_day_r24.pm10 == pytest.approx(daily_sapa_view.pm10)
+    assert end_of_day_r24.pm25 == pytest.approx(daily_sapa_view.pm25)
+    assert end_of_day_r24.co == pytest.approx(daily_sapa_view.co)
+    assert end_of_day_r24.o3_8h == pytest.approx(daily_sapa_view.o3_8h)
 
-    # At anchor_hour (h=25, window h=2..25: 23 hours of 20.0 + 1 hour of 100.0):
-    expected_r24_pm10 = round((23 * 20.0 + 100.0) / 24.0, 1)
-    expected_r24_pm25 = round((23 * 10.0 + 50.0) / 24.0, 1)
+    # At anchor_hour (h=25, window h=2..25: 23 hours of 20.0 + 1 hour of 100.0) - unrounded!
+    expected_r24_pm10 = (23 * 20.0 + 100.0) / 24.0
+    expected_r24_pm25 = (23 * 10.0 + 50.0) / 24.0
     for dev_type, dev_id in (
         (DeviceType.SAPA, 1001),
         (DeviceType.SATA, 1002),
@@ -981,15 +1025,15 @@ def test_ospl_sound_period_open_window_publishing_timeline():
 
     day_row.refresh_from_db()
     assert day_row.created_datetime == day2_label
-    assert day_row.data["leq"] == pytest.approx(round(expected_day2_leq, 1))
+    assert day_row.data["leq"] == pytest.approx(expected_day2_leq)
     # Hour 14 had 30.0 and 31.0 => avg 30.5; other 14 daytime hours had 30.0
-    assert day_row.data["humidity"] == pytest.approx(round((14 * 30.0 + 30.5) / 15.0, 1))
+    assert day_row.data["humidity"] == pytest.approx((14 * 30.0 + 30.5) / 15.0)
 
     daily_row.refresh_from_db()
     assert daily_row.created_datetime == day2_label
-    assert daily_row.data["daytime_leq"] == pytest.approx(round(expected_day2_leq, 1))
+    assert daily_row.data["daytime_leq"] == pytest.approx(expected_day2_leq)
     assert daily_row.data["nighttime_leq"] == 55.0
-    assert daily_row.data["leq"] == pytest.approx(round(expected_ldn2, 1))
+    assert daily_row.data["leq"] == pytest.approx(expected_ldn2)
 
 
 @pytest.mark.django_db(transaction=True)
@@ -1123,3 +1167,125 @@ def test_device_air12_and_air24_shared_device_id_across_types_and_old_backfill()
     assert LatestData.objects.get(
         device=ospm_dev, granularity=Granularity.TWENTY_FOUR_HOURS
     ).data["pm10"] == pytest.approx(80.0)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_offline_station_nowcast_preserved_and_rolling_24h_handles_missing_hours():
+    """
+    End-to-end verification of both offline edge cases:
+    1. When a SAPA station goes offline for 3+ hours, sync_air_nowcast must NOT
+       overwrite LatestData(TWELVE_HOURS) with a so2_24h-only row whose AQI is None.
+    2. When SAPA / OSPM misses 1..6 hours (still >= 18/24 valid hours),
+       sync_air_rolling_24h MUST still emit valid rows for the missing hour(s)
+       without rounding, and stop emitting once offline >= 7 hours (< 18 valid hours).
+    """
+    sapa_dev = Device.objects.create(
+        device_id=2051,
+        device_type=DeviceType.SAPA,
+        status=DeviceStatus.PRODUCTION,
+        station_name="OfflineEdgeSAPA",
+        city="Shiraz",
+        province="Fars",
+    )
+    ospm_dev = Device.objects.create(
+        device_id=2052,
+        device_type=DeviceType.OSPM,
+        status=DeviceStatus.PRODUCTION,
+        station_name="OfflineEdgeOSPM",
+        city="Shiraz",
+        province="Fars",
+    )
+
+    ref_now = timezone.localtime(timezone.now()).replace(
+        hour=15, minute=5, second=0, microsecond=0
+    )
+    last_online_hour = ref_now.replace(minute=0) - timedelta(hours=4)  # 11:00
+    seed_start = last_online_hour - timedelta(hours=23)  # yesterday 12:00
+
+    # Seed 24 valid hours ending at 11:00 (23 hours of 12.0 + 1 hour of 13.44 => mean 12.06!)
+    sapa_rows, ospm_rows = [], []
+    for h in range(24):
+        ts = seed_start + timedelta(hours=h)
+        pm25 = 13.44 if h == 0 else 12.0
+        sapa_rows.append(
+            SAPA(
+                created_datetime=ts,
+                device_id=2051,
+                pm10=54.96,
+                pm25=pm25,
+                so2=15.0,
+                no2=30.0,
+                co=4450.0,
+                o3=40.0,
+                temperature=20.0,
+                humidity=40.0,
+                status=DataStatus.PRODUCTION,
+            )
+        )
+        ospm_rows.append(
+            OSPM(
+                created_datetime=ts,
+                device_id=2052,
+                pm10=54.96,
+                pm25=pm25,
+                temperature=20.0,
+                humidity=40.0,
+                status=DataStatus.PRODUCTION,
+            )
+        )
+    SAPA.objects.bulk_create(sapa_rows)
+    OSPM.objects.bulk_create(ospm_rows)
+
+    ContinuousAggregateService.refresh_for_device("SAPA", seed_start, last_online_hour)
+    ContinuousAggregateService.refresh_for_device("OSPM", seed_start, last_online_hour)
+
+    # Sync at last_online_hour (11:00): establishes valid NowCast & Rolling 24h
+    LatestAggregateSyncService.sync_air_nowcast(anchor_hour=last_online_hour)
+    LatestAggregateSyncService.sync_air_rolling_24h(anchor_hour=last_online_hour)
+
+    sapa_nc = LatestData.objects.get(
+        device=sapa_dev, granularity=Granularity.TWELVE_HOURS
+    )
+    assert sapa_nc.created_datetime == last_online_hour
+    assert sapa_nc.data["pm25"] == pytest.approx(12.0)
+
+    # Rolling 24h mean is exact 12.06 (NOT rounded to 12.1!), so EPA legacy PM2.5 AQI == 50
+    sapa_r24 = LatestData.objects.get(
+        device=sapa_dev, granularity=Granularity.TWENTY_FOUR_HOURS
+    )
+    assert sapa_r24.data["pm25"] == pytest.approx(12.06)
+    assert AQICalculator.PM25(sapa_r24.data["pm25"]) == 50
+
+    # 1 hour offline (12:00, missing hourly row): 23/24 valid hours >= 18 -> rolling 24h STILL emits!
+    offline_1h = last_online_hour + timedelta(hours=1)
+    r24_1h = LatestAggregateSyncService.sync_air_rolling_24h(anchor_hour=offline_1h)
+    assert r24_1h == 2
+    assert AirRolling24h.objects.filter(
+        device_type=DeviceType.SAPA, device_id=2051, created_datetime=offline_1h
+    ).exists()
+    assert AirRolling24h.objects.filter(
+        device_type=DeviceType.OSPM, device_id=2052, created_datetime=offline_1h
+    ).exists()
+
+    # 3 hours offline (14:00):
+    # - NowCast must NOT emit a so2_24h-only zombie row or overwrite LatestData(12)
+    # - Rolling 24h STILL has 21/24 valid hours >= 18 -> valid row
+    offline_3h = last_online_hour + timedelta(hours=3)
+    nc_3h = LatestAggregateSyncService.sync_air_nowcast(anchor_hour=offline_3h)
+    assert nc_3h == 0
+    assert not AirNowCast.objects.filter(
+        device_type=DeviceType.SAPA, device_id=2051, created_datetime=offline_3h
+    ).exists()
+    sapa_nc.refresh_from_db()
+    assert sapa_nc.created_datetime == last_online_hour  # preserved!
+
+    r24_3h = LatestAggregateSyncService.sync_air_rolling_24h(anchor_hour=offline_3h)
+    assert r24_3h == 2
+
+    # 7 hours offline (18:00): only 17/24 valid hours (< 18) -> rolling 24h must NOT emit!
+    offline_7h = last_online_hour + timedelta(hours=7)
+    r24_7h = LatestAggregateSyncService.sync_air_rolling_24h(anchor_hour=offline_7h)
+    assert r24_7h == 0
+    assert not AirRolling24h.objects.filter(
+        device_type=DeviceType.SAPA, device_id=2051, created_datetime=offline_7h
+    ).exists()

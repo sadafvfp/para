@@ -1,15 +1,12 @@
+from datetime import timedelta
+
+from django.utils import timezone
+from django.utils.functional import cached_property
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
-from para_backend.apps.custom.serializers.fields import (
-    PersianDateTimeField,
-    RoundedDateTimeField,
-    RoundedFloatField,
-    to_persian_string,
-)
-from datetime import timedelta
-from django.utils.functional import cached_property
-from django.utils import timezone
-from para_backend.apps.aqi.serializers import AQISerializer, AQISerializer1
+
+from para_backend.apps.aqi.serializers import AQISerializer1
+from para_backend.apps.custom.serializers.fields import to_persian_string
 
 
 class QueryParamSerializer(serializers.Serializer):
@@ -35,7 +32,9 @@ class QueryParamSerializer(serializers.Serializer):
         return attrs
 
 
-class PublicAirSerializer1(AQISerializer1):
+class PublicAirConcentrationSerializer(serializers.Serializer):
+    """Concentrations-only history serializer (used for 3-minute and 1-hour views)."""
+
     FLOAT_FIELDS = (
         "pm10",
         "pm10_min",
@@ -46,12 +45,16 @@ class PublicAirSerializer1(AQISerializer1):
         "so2",
         "so2_min",
         "so2_max",
+        "so2_1h",
+        "so2_24h",
         "no2",
         "no2_min",
         "no2_max",
         "o3",
         "o3_min",
         "o3_max",
+        "o3_8h",
+        "o3_1h",
         "co",
         "co_min",
         "co_max",
@@ -87,5 +90,17 @@ class PublicAirSerializer1(AQISerializer1):
             if name in obj:
                 v = obj[name]
                 data[name] = None if v is None else round(float(v), 2)
+        return data
+
+
+class PublicAirAQISerializer(AQISerializer1, PublicAirConcentrationSerializer):
+    """Concentrations + EPA AQI serializer (strictly for Daily, NowCast 12h, and Rolling 24h)."""
+
+    def to_representation(self, obj):
+        data = PublicAirConcentrationSerializer.to_representation(self, obj)
         data.update(self._aqi_data(obj))
         return data
+
+
+# Backward-compatible alias for EPA AQI history serialization
+PublicAirSerializer1 = PublicAirAQISerializer

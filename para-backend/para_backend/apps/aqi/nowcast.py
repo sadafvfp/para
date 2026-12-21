@@ -2,8 +2,6 @@ from datetime import datetime
 import math
 from typing import Mapping, Sequence
 
-from para_backend.apps.device.utils import apply_resolution
-
 PM_NOWCAST_WINDOW_HOURS = 12
 PM_NOWCAST_RECENT_HOURS = 3
 PM_NOWCAST_MIN_RECENT_VALID = 2
@@ -14,6 +12,9 @@ GAS_8H_MIN_VALID = 6
 
 GAS_24H_WINDOW_HOURS = 24
 GAS_24H_MIN_VALID = 18
+
+SO2_24H_AQI_MIN_PPB = 305.0
+_REALTIME_NOWCAST_KEYS = ("pm10", "pm25", "co", "no2", "so2_1h", "o3_8h", "o3_1h")
 
 
 def _is_valid_concentration(value) -> bool:
@@ -37,6 +38,8 @@ def calculate_pm_nowcast(hourly_by_lag: Mapping[int, float | None]) -> float | N
     2. ``w = max(0.5, min(1.0, c_min / c_max))`` across all valid values in lags 0..11.
        If ``c_max == 0``, returns ``0.0``.
     3. ``NowCast = sum(c_i * w^i) / sum(w^i)`` over valid hours ``i in 0..11``.
+
+    Values are kept unrounded so ``AQICalculator`` performs exact EPA truncation.
     """
     recent_valid = sum(
         1
@@ -83,8 +86,8 @@ def calculate_trailing_average(
     min_valid: int,
 ) -> float | None:
     """
-    Compute the arithmetic mean over lags ``0..(window_hours - 1)`` requiring
-    at least ``min_valid`` valid hourly values (EPA 75% completeness rule).
+    Compute the unrounded arithmetic mean over lags ``0..(window_hours - 1)``
+    requiring at least ``min_valid`` valid hourly values (EPA 75% completeness rule).
     """
     values = [
         float(hourly_by_lag[lag])
@@ -96,22 +99,16 @@ def calculate_trailing_average(
     return sum(values) / len(values)
 
 
-def _round_optional(value: float | None, resolution: float | int | None) -> float | None:
-    if value is None:
-        return None
-    return apply_resolution(value, resolution)
-
-
 def compute_air_nowcast_payload(
     device_id: int,
     hourly_rows: Sequence[Mapping[str, object]],
     anchor_hour: datetime,
     *,
     include_gases: bool,
-    resolutions: Mapping[str, float | int] | None = None,
+    resolutions: Mapping[str, float | int] | None = None,  # kept for signature compat; never rounded
 ) -> dict | None:
     """
-    Compute the EPA NowCast payload for one air station anchored at ``anchor_hour``.
+    Compute the unrounded EPA NowCast payload for one air station anchored at ``anchor_hour``.
 
     - PM10, PM2.5: 12-hour EPA NowCast (requires >= 2 valid among lags 0, 1, 2).
     - When ``include_gases=True`` (SAPA / SATA):
@@ -120,10 +117,13 @@ def compute_air_nowcast_payload(
       - SO2: current 1h (``so2_1h``) + 24-hour trailing average (``so2_24h``, >= 18/24h).
       - NO2: current 1h (``no2``).
 
-    Returns ``None`` if no pollutant has a valid value at ``anchor_hour``.
-    """
-    res = resolutions or {}
+    Concentrations are intentionally NOT rounded here so ``AQICalculator`` applies
+    exact EPA truncation without rounding across breakpoint boundaries.
 
+    Returns ``None`` if no AQI-producing real-time metric is valid (in particular,
+    an offline station with only ``so2_24h < 305 ppb`` returns ``None`` so it never
+    overwrites ``LatestData`` with an empty/None-AQI row).
+    """
     pm10_by_lag: dict[int, float | None] = {}
     pm25_by_lag: dict[int, float | None] = {}
     co_by_lag: dict[int, float | None] = {}
@@ -153,8 +153,8 @@ def compute_air_nowcast_payload(
                 no2_by_lag[0] = row.get("no2")
 
     metrics: dict[str, float | None] = {
-        "pm10": _round_optional(calculate_pm_nowcast(pm10_by_lag), res.get("pm10")),
-        "pm25": _round_optional(calculate_pm_nowcast(pm25_by_lag), res.get("pm25")),
+        "pm10": calculate_pm_nowcast(pm10_by_lag),
+        "pm25": calculate_pm_nowcast(pm25_by_lag),
     }
 
     if include_gases:
@@ -162,44 +162,38 @@ def compute_air_nowcast_payload(
         no2_1h_raw = no2_by_lag.get(0)
         o3_1h_raw = o3_by_lag.get(0)
 
-        metrics["co"] = _round_optional(
-            calculate_trailing_average(
-                co_by_lag,
-                window_hours=GAS_8H_WINDOW_HOURS,
-                min_valid=GAS_8H_MIN_VALID,
-            ),
-            res.get("co"),
+        metrics["co"] = calculate_trailing_average(
+            co_by_lag,
+            window_hours=GAS_8H_WINDOW_HOURS,
+            min_valid=GAS_8H_MIN_VALID,
         )
-        metrics["no2"] = _round_optional(
-            float(no2_1h_raw) if _is_valid_concentration(no2_1h_raw) else None,
-            res.get("no2"),
+        metrics["no2"] = (
+            float(no2_1h_raw) if _is_valid_concentration(no2_1h_raw) else None
         )
-        metrics["so2_1h"] = _round_optional(
-            float(so2_1h_raw) if _is_valid_concentration(so2_1h_raw) else None,
-            res.get("so2"),
+        metrics["so2_1h"] = (
+            float(so2_1h_raw) if _is_valid_concentration(so2_1h_raw) else None
         )
-        metrics["so2_24h"] = _round_optional(
-            calculate_trailing_average(
-                so2_by_lag,
-                window_hours=GAS_24H_WINDOW_HOURS,
-                min_valid=GAS_24H_MIN_VALID,
-            ),
-            res.get("so2"),
+        metrics["so2_24h"] = calculate_trailing_average(
+            so2_by_lag,
+            window_hours=GAS_24H_WINDOW_HOURS,
+            min_valid=GAS_24H_MIN_VALID,
         )
-        metrics["o3_8h"] = _round_optional(
-            calculate_trailing_average(
-                o3_by_lag,
-                window_hours=GAS_8H_WINDOW_HOURS,
-                min_valid=GAS_8H_MIN_VALID,
-            ),
-            res.get("o3"),
+        metrics["o3_8h"] = calculate_trailing_average(
+            o3_by_lag,
+            window_hours=GAS_8H_WINDOW_HOURS,
+            min_valid=GAS_8H_MIN_VALID,
         )
-        metrics["o3_1h"] = _round_optional(
-            float(o3_1h_raw) if _is_valid_concentration(o3_1h_raw) else None,
-            res.get("o3"),
+        metrics["o3_1h"] = (
+            float(o3_1h_raw) if _is_valid_concentration(o3_1h_raw) else None
         )
 
-    if not any(v is not None for v in metrics.values()):
+    has_realtime_metric = any(
+        metrics.get(key) is not None for key in _REALTIME_NOWCAST_KEYS
+    )
+    so2_24h = metrics.get("so2_24h")
+    has_high_so2_24h = so2_24h is not None and so2_24h >= SO2_24H_AQI_MIN_PPB
+
+    if not has_realtime_metric and not has_high_so2_24h:
         return None
 
     return {"device_id": device_id, **metrics}

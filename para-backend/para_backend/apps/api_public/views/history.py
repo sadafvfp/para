@@ -10,8 +10,12 @@ from rest_framework.permissions import IsAuthenticated
 from para_backend.apps.device.services import InfoService
 from para_backend.apps.custom.pagination import LargeResultsSetPagination
 from para_backend.apps.device.filters import BucketOrderingFilter
-from para_backend.apps.device.models import DataStatus
-from ..serializers.history import QueryParamSerializer, PublicAirSerializer1
+from para_backend.apps.device.models import AirNowCast, AirRolling24h, DataStatus
+from ..serializers.history import (
+    PublicAirAQISerializer,
+    PublicAirConcentrationSerializer,
+    QueryParamSerializer,
+)
 
 NUMERIC = (models.FloatField, models.IntegerField, models.DecimalField)
 
@@ -35,6 +39,8 @@ class PublicBaseAirDeviceListAPIView(ListAPIView):
         "device_id",
         "status",
         "is_interpolated",
+        "pm10_count",
+        "pm25_count",
     }
     permission_classes = [DeviceIsActive, IsAuthenticated, HasDeviceAccess]
     pagination_class = LargeResultsSetPagination
@@ -84,13 +90,21 @@ class PublicBaseAirDeviceListAPIView(ListAPIView):
             self.interval,
             start=filters["start_date"],
             end=filters["end_date"],
-        ).filter(device_id=self.device_info.device_id)
+        ).filter(
+            device_id=self.device_info.device_id,
+            **{
+                f"{self.datetime_field}__range": [
+                    filters["start_date"],
+                    filters["end_date"],
+                ]
+            },
+        )
+
+        if "device_type" in names:
+            qs = qs.filter(device_type=self.device_info.device_type)
 
         if "status" in names:
-            qs = qs.filter(
-                status=self.status,
-                created_datetime__range=[filters["start_date"], filters["end_date"]],
-            )
+            qs = qs.filter(status=self.status)
 
         annotations = {}
         for f in self.measurement_fields:
@@ -105,7 +119,7 @@ class PublicBaseAirDeviceListAPIView(ListAPIView):
 
 class AirHistoryOnlineListAPIView(PublicBaseAirDeviceListAPIView):
     interval = "3 minutes"
-    serializer_class = PublicAirSerializer1
+    serializer_class = PublicAirConcentrationSerializer
     max_date_range = timedelta(days=18)
     status = DataStatus.PRODUCTION
 
@@ -113,17 +127,37 @@ class AirHistoryOnlineListAPIView(PublicBaseAirDeviceListAPIView):
 class AirHistoryHourlyListAPIView(AirHistoryOnlineListAPIView):
     interval = "1 hour"
     time_add = timedelta(hours=1)
-    datetime_field = "hour"
+    datetime_field = "created_datetime"
     max_date_range = timedelta(days=366)
     model_name_granularity = "Hourly"
+    serializer_class = PublicAirConcentrationSerializer
 
 
 class AirHistoryDailyListAPIView(AirHistoryOnlineListAPIView):
     interval = "1 day"
     time_add = timedelta(days=1, hours=11)
-    datetime_field = "day"
+    datetime_field = "created_datetime"
     model_name_granularity = "Daily"
     max_date_range = timedelta(days=22 * 366)
+    serializer_class = PublicAirAQISerializer
+
+
+class AirHistoryNowCastListAPIView(PublicBaseAirDeviceListAPIView):
+    model = AirNowCast
+    interval = "1 hour"
+    time_add = timedelta(hours=1)
+    datetime_field = "created_datetime"
+    max_date_range = timedelta(days=366)
+    serializer_class = PublicAirAQISerializer
+
+
+class AirHistoryRolling24hListAPIView(PublicBaseAirDeviceListAPIView):
+    model = AirRolling24h
+    interval = "1 hour"
+    time_add = timedelta(hours=1)
+    datetime_field = "created_datetime"
+    max_date_range = timedelta(days=366)
+    serializer_class = PublicAirAQISerializer
 
 
 # Test
@@ -131,13 +165,13 @@ class AirHistoryDailyListAPIView(AirHistoryOnlineListAPIView):
 
 class AirHistoryOnlineTestListAPIView(PublicBaseAirDeviceListAPIView):
     interval = "3 minutes"
-    serializer_class = PublicAirSerializer1
+    serializer_class = PublicAirConcentrationSerializer
     max_date_range = timedelta(days=18)
     status = DataStatus.TEST
 
 
 class AirHistoryOnlineSusListAPIView(PublicBaseAirDeviceListAPIView):
     interval = "3 minutes"
-    serializer_class = PublicAirSerializer1
+    serializer_class = PublicAirConcentrationSerializer
     max_date_range = timedelta(days=18)
     status = DataStatus.SUSPICIOUS

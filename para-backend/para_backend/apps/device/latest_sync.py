@@ -14,7 +14,6 @@ from para_backend.apps.aqi.nowcast import (
 from .models import DataStatus, DeviceStatus, DeviceType, Granularity
 from .registry import DeviceSpec, get_device_spec
 from .services import LatestDataService
-from .utils import apply_resolution
 
 logger = logging.getLogger(__name__)
 
@@ -184,11 +183,6 @@ _DAILY_TEMP_CAGGS = {
     DeviceType.SATA.value: "daily_sata_temp",
 }
 
-_DERIVED_RESOLUTION_BASE = {
-    "daytime_leq": "leq",
-    "nighttime_leq": "leq",
-}
-_DERIVED_SUFFIXES = ("_min", "_max", "_1h", "_8h", "_24h")
 _AIR_ROLLING_TABLES = frozenset({"device_air12", "device_air24"})
 _AIR_ROLLING_UPSERT_BATCH_SIZE = 1000
 
@@ -289,21 +283,12 @@ def _resolve_air_hour_range(
     return resolved_start, resolved_end
 
 
-def _lookup_resolution(spec: DeviceSpec, field_name: str):
-    if field_name in spec.resolutions:
-        return spec.resolutions[field_name]
-    mapped = _DERIVED_RESOLUTION_BASE.get(field_name)
-    if mapped and mapped in spec.resolutions:
-        return spec.resolutions[mapped]
-    for suffix in _DERIVED_SUFFIXES:
-        if field_name.endswith(suffix):
-            base = field_name[: -len(suffix)]
-            if base in spec.resolutions:
-                return spec.resolutions[base]
-    return None
-
-
 def _format_aggregate_payload(spec: DeviceSpec, device_id: int, values: dict) -> dict | None:
+    """
+    Build an aggregate payload preserving full unrounded float precision so
+    downstream EPA AQI calculations truncate exact concentrations without
+    pre-rounding across breakpoint boundaries.
+    """
     formatted = {"device_id": device_id}
     has_any_value = False
     for field_name, raw_val in values.items():
@@ -311,8 +296,7 @@ def _format_aggregate_payload(spec: DeviceSpec, device_id: int, values: dict) ->
             formatted[field_name] = None
             continue
         has_any_value = True
-        resolution = _lookup_resolution(spec, field_name)
-        formatted[field_name] = apply_resolution(raw_val, resolution)
+        formatted[field_name] = float(raw_val)
     return formatted if has_any_value else None
 
 
@@ -531,7 +515,7 @@ class LatestAggregateSyncService:
                     max_h = max(hour_map)
                     eval_start = max(range_start, min_h)
                     eval_end = min(
-                        range_end, max_h + timedelta(hours=window_lookback - 1)
+                        range_end, max_h + timedelta(hours=min(window_lookback - 1, 6))
                     )
                     cur = eval_start
                     while cur <= eval_end:
@@ -546,7 +530,6 @@ class LatestAggregateSyncService:
                                 hourly_rows=window_rows,
                                 anchor_hour=cur,
                                 include_gases=include_gases,
-                                resolutions=spec.resolutions,
                             )
                             if payload is not None:
                                 hypertable_rows.append(
@@ -1050,6 +1033,39 @@ class LatestAggregateSyncService:
                 WHERE h.hour >= %s
                   AND h.hour <= %s
             ),
+            active_devices AS (
+                SELECT
+                    device_pk,
+                    device_id,
+                    min(hour) AS first_hour,
+                    max(hour) AS last_hour
+                FROM recent_hourly
+                GROUP BY device_pk, device_id
+            ),
+            hour_spine AS (
+                SELECT
+                    a.device_pk,
+                    a.device_id,
+                    gs AS hour
+                FROM active_devices a
+                CROSS JOIN LATERAL generate_series(
+                    a.first_hour,
+                    LEAST(%s::timestamptz, a.last_hour + INTERVAL '6 hours'),
+                    INTERVAL '1 hour'
+                ) AS gs
+            ),
+            padded_hourly AS (
+                SELECT
+                    s.device_pk,
+                    s.device_id,
+                    s.hour,
+                    r.pm10,
+                    r.pm25
+                FROM hour_spine s
+                LEFT JOIN recent_hourly r
+                  ON r.device_id = s.device_id
+                 AND r.hour = s.hour
+            ),
             rolling AS (
                 SELECT
                     device_pk,
@@ -1057,7 +1073,7 @@ class LatestAggregateSyncService:
                     hour,
                     CASE WHEN count(pm10) OVER w24 >= 18 THEN avg(pm10) OVER w24 ELSE NULL END AS pm10,
                     CASE WHEN count(pm25) OVER w24 >= 18 THEN avg(pm25) OVER w24 ELSE NULL END AS pm25
-                FROM recent_hourly
+                FROM padded_hourly
                 WINDOW w24 AS (
                     PARTITION BY device_id
                     ORDER BY hour
@@ -1080,6 +1096,7 @@ class LatestAggregateSyncService:
                 code,
                 int(DeviceStatus.PRODUCTION),
                 input_cutoff,
+                range_end,
                 range_end,
                 range_start,
                 range_end,
@@ -1126,6 +1143,43 @@ class LatestAggregateSyncService:
                 WHERE h.hour >= %s
                   AND h.hour <= %s
             ),
+            active_devices AS (
+                SELECT
+                    device_pk,
+                    device_id,
+                    min(hour) AS first_hour,
+                    max(hour) AS last_hour
+                FROM recent_hourly
+                GROUP BY device_pk, device_id
+            ),
+            hour_spine AS (
+                SELECT
+                    a.device_pk,
+                    a.device_id,
+                    gs AS hour
+                FROM active_devices a
+                CROSS JOIN LATERAL generate_series(
+                    a.first_hour,
+                    LEAST(%s::timestamptz, a.last_hour + INTERVAL '6 hours'),
+                    INTERVAL '1 hour'
+                ) AS gs
+            ),
+            padded_hourly AS (
+                SELECT
+                    s.device_pk,
+                    s.device_id,
+                    s.hour,
+                    r.pm10,
+                    r.pm25,
+                    r.so2,
+                    r.no2,
+                    r.co,
+                    r.o3
+                FROM hour_spine s
+                LEFT JOIN recent_hourly r
+                  ON r.device_id = s.device_id
+                 AND r.hour = s.hour
+            ),
             rolling_8h AS (
                 SELECT
                     device_pk,
@@ -1138,7 +1192,7 @@ class LatestAggregateSyncService:
                     o3,
                     CASE WHEN count(co) OVER w8 >= 6 THEN avg(co) OVER w8 ELSE NULL END AS co_8h,
                     CASE WHEN count(o3) OVER w8 >= 6 THEN avg(o3) OVER w8 ELSE NULL END AS o3_8h
-                FROM recent_hourly
+                FROM padded_hourly
                 WINDOW w8 AS (
                     PARTITION BY device_id
                     ORDER BY hour
@@ -1185,6 +1239,7 @@ class LatestAggregateSyncService:
                 code,
                 int(DeviceStatus.PRODUCTION),
                 input_cutoff,
+                range_end,
                 range_end,
                 range_start,
                 range_end,
