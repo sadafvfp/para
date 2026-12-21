@@ -39,8 +39,8 @@ RUN pip install --no-index --find-links=/wheels -r requirements.txt \
 
 COPY --chown=django:django . .
 
-RUN mkdir -p /app/public/static /app/public/media /app/para_backend/logs \
-    && chown -R django:django /app/public /app/para_backend/logs
+RUN mkdir -p /app/public/static /app/public/media /app/logs \
+    && chown -R django:django /app/public /app/logs
 
 USER django
 

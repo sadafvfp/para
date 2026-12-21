@@ -20,12 +20,14 @@ services:
       -b 0.0.0.0:8000
     environment:
       - DJANGO_SETTINGS_MODULE=config.settings.public
+      - PARA_BACKEND_LOG_DIR=/app/logs
+      - PARA_BACKEND_LOG_SERVICE=api_public
     env_file:
       - .env
     ports:
       - "8007:8000"
     volumes:
-      - ./logs:/app/shrz
+      - ./logs:/app/logs
     networks:
       - app-shared-network
     restart: always
@@ -39,10 +41,12 @@ services:
     command: celery -A config worker -Q public_login --pool=gevent --concurrency=15 --loglevel=info
     environment:
       - DJANGO_SETTINGS_MODULE=config.settings.public
+      - PARA_BACKEND_LOG_DIR=/app/logs
+      - PARA_BACKEND_LOG_SERVICE=worker_public
     env_file:
       - .env
     volumes:
-      - ./logs:/app/shrz
+      - ./logs:/app/logs
     networks:
       - app-shared-network
     restart: always
@@ -57,10 +61,12 @@ services:
     command: celery -A config worker -Q public_excel --pool=prefork --concurrency=2 --loglevel=info
     environment:
       - DJANGO_SETTINGS_MODULE=config.settings.public
+      - PARA_BACKEND_LOG_DIR=/app/logs
+      - PARA_BACKEND_LOG_SERVICE=worker_public_excel
     env_file:
       - .env
     volumes:
-      - ./logs:/app/shrz
+      - ./logs:/app/logs
     networks:
       - app-shared-network
     restart: always

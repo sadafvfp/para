@@ -20,12 +20,14 @@ services:
       -b 0.0.0.0:8000
     environment:
       - DJANGO_SETTINGS_MODULE=para_backend.settings.ingestion
+      - PARA_BACKEND_LOG_DIR=/app/logs
+      - PARA_BACKEND_LOG_SERVICE=api_ingestion
     env_file:
       - .env
     ports:
       - "8006:8000"
     volumes:
-      - ./logs:/app/shrz
+      - ./logs:/app/logs
     networks:
       - app-shared-network
     restart: always
@@ -40,10 +42,12 @@ services:
     command: celery -A para_backend worker -Q ingestion_db --pool=prefork --concurrency=4 --loglevel=info
     environment:
       - DJANGO_SETTINGS_MODULE=para_backend.settings.worker
+      - PARA_BACKEND_LOG_DIR=/app/logs
+      - PARA_BACKEND_LOG_SERVICE=worker_ingestion_db
     env_file:
       - .env
     volumes:
-      - ./logs:/app/shrz
+      - ./logs:/app/logs
     networks:
       - app-shared-network
     restart: always
@@ -58,10 +62,12 @@ services:
     command: celery -A para_backend worker -Q ingestion_cagg --pool=prefork --concurrency=2 --loglevel=info
     environment:
       - DJANGO_SETTINGS_MODULE=para_backend.settings.worker
+      - PARA_BACKEND_LOG_DIR=/app/logs
+      - PARA_BACKEND_LOG_SERVICE=worker_ingestion_cagg
     env_file:
       - .env
     volumes:
-      - ./logs:/app/shrz
+      - ./logs:/app/logs
     networks:
       - app-shared-network
     restart: always
@@ -75,10 +81,12 @@ services:
     command: celery -A para_backend worker -Q ingestion_ext_api --pool=gevent --concurrency=20 --loglevel=info
     environment:
       - DJANGO_SETTINGS_MODULE=para_backend.settings.worker
+      - PARA_BACKEND_LOG_DIR=/app/logs
+      - PARA_BACKEND_LOG_SERVICE=worker_ingestion_api
     env_file:
       - .env
     volumes:
-      - ./logs:/app/shrz
+      - ./logs:/app/logs
     networks:
       - app-shared-network
     restart: always
@@ -95,10 +103,12 @@ services:
     command: celery -A para_backend beat --scheduler django_celery_beat.schedulers:DatabaseScheduler --loglevel=info
     environment:
       - DJANGO_SETTINGS_MODULE=para_backend.settings.worker
+      - PARA_BACKEND_LOG_DIR=/app/logs
+      - PARA_BACKEND_LOG_SERVICE=celery_beat
     env_file:
       - .env
     volumes:
-      - ./logs:/app/shrz
+      - ./logs:/app/logs
     networks:
       - app-shared-network
     restart: always

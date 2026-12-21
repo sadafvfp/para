@@ -958,6 +958,8 @@ def test_all_device_tables_are_timescaledb_hypertables_and_caggs_refresh():
         "device_phmeter",
         "device_kit",
         "device_multigas",
+        "device_air12",
+        "device_air24",
     }
     with connection.cursor() as cursor:
         cursor.execute(
@@ -985,7 +987,7 @@ def test_all_device_tables_are_timescaledb_hypertables_and_caggs_refresh():
     assert len(cagg_flags) == 18
     assert all(flag is True for flag in cagg_flags.values())
     assert refresh_job_count == 18
-    assert compression_job_count == 11
+    assert compression_job_count == 13
 
     # ------------------------------------------------------------------
     # Air CAGGs, EPA 75% completeness (>=18h & >=6/8h rolling), and DailyAQI

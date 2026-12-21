@@ -6,6 +6,10 @@ from django.utils.translation import gettext_lazy as _
 
 ROOT_URLCONF = "para_backend.urls.worker"
 
+LOG_SERVICE_NAME, LOGGING = configure_service_logging(
+    "worker", include_municipality=True
+)
+
 USE_I18N = True
 
 LANGUAGES = (

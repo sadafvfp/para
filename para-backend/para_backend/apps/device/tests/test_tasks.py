@@ -191,6 +191,27 @@ def test_cagg_refresh_task_ignores_invalid_timestamps(mocker):
     refresh.assert_not_called()
 
 
+def test_cagg_refresh_task_backfills_air_rolling_even_for_old_batches(mocker):
+    mocker.patch("para_backend.apps.device.tasks.close_old_connections")
+    refresh = mocker.patch(
+        "para_backend.apps.device.tasks.ContinuousAggregateService.refresh_for_device"
+    )
+    backfill = mocker.patch(
+        "para_backend.apps.device.tasks.LatestAggregateSyncService.backfill_air_rolling_range"
+    )
+    sync_type = mocker.patch(
+        "para_backend.apps.device.tasks.LatestAggregateSyncService.sync_for_device_type"
+    )
+
+    old_start = timezone.localtime(timezone.now()) - timedelta(days=20)
+    old_end = old_start + timedelta(days=1)
+    refresh_continuous_aggregates.run("SAPA", old_start.isoformat(), old_end.isoformat())
+
+    refresh.assert_called_once()
+    backfill.assert_called_once_with("SAPA", old_start, old_end)
+    sync_type.assert_not_called()
+
+
 def test_flush_pending_cagg_refresh_triggers_only_when_version_matches(mocker):
     cache.clear()
     win_key = HistoryDataService._cagg_window_key("OSPM", "42")

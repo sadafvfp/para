@@ -7,6 +7,10 @@ from .base import *  # NOQA
 
 ROOT_URLCONF = "para_backend.urls.ingestion"
 
+LOG_SERVICE_NAME, LOGGING = configure_service_logging(
+    "api_ingestion", include_municipality=True
+)
+
 USE_I18N = True
 
 LANGUAGES = (

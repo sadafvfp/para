@@ -8,6 +8,7 @@ from rest_framework.generics import GenericAPIView
 from rest_framework.response import Response
 
 from ...device.models import DataStatus, DeviceType
+from ...device.offline_monitoring import OfflineDeviceService
 from ...device.permissions import DeviceIsActive
 from ...device.registry import get_device_spec
 from ...device.services import HistoryDataService, InfoService, IngestionService
@@ -116,17 +117,51 @@ class BaseInsertDataAPIView(_BaseDeviceIngestionMixin, GenericAPIView):
             data_status = validated_data.pop("status")
             prev_datetime = validated_data.pop("_prev_datetime")
             prev_data = validated_data.pop("_prev_data")
+            new_datetime = validated_data["created_datetime"]
+
+            # Track real offline intervals BEFORE history_data_store interpolates gaps.
+            try:
+                needs_offline_check, prev_real_seen_at = (
+                    OfflineDeviceService.compute_prev_real_seen_during_online_insert(
+                        device_info,
+                        current_status=data_status,
+                        prev_status_dt=prev_datetime,
+                        new_dt=new_datetime,
+                    )
+                )
+                if needs_offline_check:
+                    with transaction.atomic():
+                        OfflineDeviceService.handle_online_reading(
+                            device_info,
+                            seen_at=new_datetime,
+                            prev_real_seen_at=prev_real_seen_at,
+                            send_notifications=False,
+                        )
+            except Exception:
+                logger.exception(
+                    "Failed to update offline tracking during online insert for %s",
+                    spec.code,
+                )
 
             celery_payload = {
                 **validated_data,
-                "created_datetime": validated_data["created_datetime"].isoformat(),
+                "created_datetime": new_datetime.isoformat(),
             }
 
             if (
                 device_info.forwards_to_municipality
                 and data_status == DataStatus.PRODUCTION
             ):
-                forward_reading_to_municipality.delay(spec.code, celery_payload)
+                try:
+                    forward_reading_to_municipality.delay(spec.code, celery_payload)
+                except Exception:
+                    logger.exception(
+                        "Failed to enqueue municipality forwarding task for %s (device_id=%s)",
+                        spec.code,
+                        validated_data.get("device_id")
+                        or validated_data.get("parent_device_id"),
+                    )
+                    raise
 
             history_data_store.delay(
                 spec.code,

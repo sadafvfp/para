@@ -32,16 +32,16 @@ class Migration(migrations.Migration):
                     if_not_exists => TRUE
                 );
                 """,
-                # 3. Nighttime & daytime CAGGs (22:00 origin) refresh hourly at :04:00
-                #    so both materialize immediately at 22:04 when the 22:00->22:00
-                #    bucket closes (making daily_leq Ldn ready on time) and pick up
-                #    late historical batches within an hour.
+                # 3. Nighttime (07:00 origin) & daytime (22:00 origin) CAGGs refresh
+                #    hourly at :04:00 so nighttime materializes right at 07:04 AM,
+                #    daytime + daily_leq Ldn materialize right at 22:04 PM, and late
+                #    historical batches are picked up within an hour.
                 """
                 SELECT add_continuous_aggregate_policy(
-                    'nighttime_leq',
+                    'nighttime_leq_cagg',
                     start_offset => INTERVAL '5 days',
                     end_offset => INTERVAL '4 minutes',
-                    schedule_interval => INTERVAL '1 hour',
+                    schedule_interval => INTERVAL '5 hours',
                     initial_start => ((date_trunc('hour', now() AT TIME ZONE 'Asia/Tehran') + INTERVAL '1 hour 4 minutes') AT TIME ZONE 'Asia/Tehran'),
                     if_not_exists => TRUE
                 );
@@ -51,7 +51,7 @@ class Migration(migrations.Migration):
                     'daytime_leq_cagg',
                     start_offset => INTERVAL '5 days',
                     end_offset => INTERVAL '4 minutes',
-                    schedule_interval => INTERVAL '1 hour',
+                    schedule_interval => INTERVAL '5 hours',
                     initial_start => ((date_trunc('hour', now() AT TIME ZONE 'Asia/Tehran') + INTERVAL '1 hour 4 minutes') AT TIME ZONE 'Asia/Tehran'),
                     if_not_exists => TRUE
                 );
@@ -59,7 +59,7 @@ class Migration(migrations.Migration):
             ],
             reverse_sql=[
                 "SELECT remove_continuous_aggregate_policy('daytime_leq_cagg', if_exists => TRUE);",
-                "SELECT remove_continuous_aggregate_policy('nighttime_leq', if_exists => TRUE);",
+                "SELECT remove_continuous_aggregate_policy('nighttime_leq_cagg', if_exists => TRUE);",
                 "SELECT remove_continuous_aggregate_policy('hourly_ospl', if_exists => TRUE);",
                 "SELECT remove_continuous_aggregate_policy('thirty_min_ospl', if_exists => TRUE);",
             ],

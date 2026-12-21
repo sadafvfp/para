@@ -12,6 +12,7 @@ from .base import (
     TemperatureHumidityAggMixin,
     TemperatureHumidityMixin,
 )
+from .enums import DeviceType
 
 
 class SAPA(
@@ -113,8 +114,8 @@ class ESPSHourly(BaseAggregateReading, ParticleAggMixin, TemperatureHumidityAggM
         db_table = "hourly_esps"
 
 
-class _DailyGasParticleConcentrationsMixin(models.Model):
-    """EPA daily AQI concentrations (10:00->10:00 Asia/Tehran = 11 AM to 11 AM)."""
+class _EPAGasParticleConcentrationsMixin(models.Model):
+    """EPA 24-hour AQI concentrations (shared by Daily and Rolling 24h views)."""
 
     pm10 = models.FloatField(_("PM10 (24h)"), null=True, blank=True)
     pm25 = models.FloatField(_("PM2.5 (24h)"), null=True, blank=True)
@@ -129,7 +130,19 @@ class _DailyGasParticleConcentrationsMixin(models.Model):
         abstract = True
 
 
-class SAPADaily(BaseAggregateReading, _DailyGasParticleConcentrationsMixin):
+class _EPAParticle24hConcentrationsMixin(models.Model):
+    """EPA 24-hour particle concentrations with valid-hour counts."""
+
+    pm10 = models.FloatField(_("PM10 (24h)"), null=True, blank=True)
+    pm10_count = models.IntegerField(_("PM10 Valid Hours"), null=True, blank=True)
+    pm25 = models.FloatField(_("PM2.5 (24h)"), null=True, blank=True)
+    pm25_count = models.IntegerField(_("PM2.5 Valid Hours"), null=True, blank=True)
+
+    class Meta:
+        abstract = True
+
+
+class SAPADaily(BaseAggregateReading, _EPAGasParticleConcentrationsMixin):
     created_datetime = models.DateTimeField(_("Created Datetime"), db_column="day")
     pk = models.CompositePrimaryKey("created_datetime", "device_id")
 
@@ -138,7 +151,7 @@ class SAPADaily(BaseAggregateReading, _DailyGasParticleConcentrationsMixin):
         db_table = "daily_sapa"
 
 
-class SATADaily(BaseAggregateReading, _DailyGasParticleConcentrationsMixin):
+class SATADaily(BaseAggregateReading, _EPAGasParticleConcentrationsMixin):
     created_datetime = models.DateTimeField(_("Created Datetime"), db_column="day")
     pk = models.CompositePrimaryKey("created_datetime", "device_id")
 
@@ -147,12 +160,8 @@ class SATADaily(BaseAggregateReading, _DailyGasParticleConcentrationsMixin):
         db_table = "daily_sata"
 
 
-class OSPMDaily(BaseAggregateReading):
+class OSPMDaily(BaseAggregateReading, _EPAParticle24hConcentrationsMixin):
     created_datetime = models.DateTimeField(_("Created Datetime"), db_column="day")
-    pm10 = models.FloatField(_("PM10 (24h)"), null=True, blank=True)
-    pm10_count = models.IntegerField(_("PM10 Valid Hours"), null=True, blank=True)
-    pm25 = models.FloatField(_("PM2.5 (24h)"), null=True, blank=True)
-    pm25_count = models.IntegerField(_("PM2.5 Valid Hours"), null=True, blank=True)
     pk = models.CompositePrimaryKey("created_datetime", "device_id")
 
     class Meta:
@@ -160,14 +169,43 @@ class OSPMDaily(BaseAggregateReading):
         db_table = "daily_ospm"
 
 
-class ESPSDaily(BaseAggregateReading):
+class ESPSDaily(BaseAggregateReading, _EPAParticle24hConcentrationsMixin):
     created_datetime = models.DateTimeField(_("Created Datetime"), db_column="day")
-    pm10 = models.FloatField(_("PM10 (24h)"), null=True, blank=True)
-    pm10_count = models.IntegerField(_("PM10 Valid Hours"), null=True, blank=True)
-    pm25 = models.FloatField(_("PM2.5 (24h)"), null=True, blank=True)
-    pm25_count = models.IntegerField(_("PM2.5 Valid Hours"), null=True, blank=True)
     pk = models.CompositePrimaryKey("created_datetime", "device_id")
 
     class Meta:
         managed = False
         db_table = "daily_esps"
+
+
+class _BaseAirRollingHypertable(
+    BaseAggregateReading, _EPAGasParticleConcentrationsMixin
+):
+    """Shared base for unified EPA rolling air hypertables (device_air12 / device_air24)."""
+
+    created_datetime = models.DateTimeField(_("Created Datetime"))
+    device_type = models.CharField(
+        _("Device Type"),
+        max_length=20,
+        choices=DeviceType.choices,
+    )
+    pk = models.CompositePrimaryKey("created_datetime", "device_type", "device_id")
+
+    class Meta:
+        abstract = True
+
+
+class AirNowCast(_BaseAirRollingHypertable):
+    """Hourly EPA 12-hour NowCast hypertable across all air devices (device_air12)."""
+
+    class Meta:
+        managed = False
+        db_table = "device_air12"
+
+
+class AirRolling24h(_BaseAirRollingHypertable):
+    """Hourly EPA 24-hour rolling average hypertable across all air devices (device_air24)."""
+
+    class Meta:
+        managed = False
+        db_table = "device_air24"

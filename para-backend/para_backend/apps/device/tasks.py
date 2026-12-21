@@ -13,8 +13,24 @@ from .constants import CAGG_MIN_AGE
 from .exceptions import (
     ContinuousAggregateRefreshBusy,
     MunicipalityAPIError,
+    MunicipalityConfigError,
     UnsupportedMunicipalityDevice,
 )
+from .latest_sync import (
+    AIR_AGGREGATE_DEVICE_TYPES,
+    SOUND_AGGREGATE_DEVICE_TYPES,
+    LatestAggregateSyncService,
+)
+from .municipality_monitoring import (
+    MunicipalityAlertManager,
+    MunicipalityForwardResult,
+    MunicipalityLogger,
+    build_failure_info,
+    extract_device_id,
+    extract_reading_datetime,
+)
+from .offline_monitoring import OfflineDeviceService
+from .registry import get_device_spec
 from .services import (
     ContinuousAggregateService,
     HistoryDataService,
@@ -43,30 +59,195 @@ def _refresh_db_connections():
     reject_on_worker_lost=True,
 )
 def forward_reading_to_municipality(self, device_type, payload):
+    device_id = extract_device_id(payload)
+    reading_dt = extract_reading_datetime(payload)
+    attempt = self.request.retries + 1
+    max_attempts = (self.max_retries or 0) + 1
+    task_id = getattr(self.request, "id", None)
+    fallback_url = MunicipalityForwardingService._build_url(device_type) or ""
+
     try:
-        MunicipalityForwardingService.forward(device_type, payload)
+        result = MunicipalityForwardingService.forward(device_type, payload)
     except UnsupportedMunicipalityDevice as exc:
-        logger.warning("Skipping municipality forwarding: %s", exc)
-    except MunicipalityAPIError as exc:
-        countdown = _backoff_countdown(self.request.retries, base=10, cap=300)
-        logger.warning(
-            "Retryable municipality API error for %s (attempt %s/%s, retry in %ss): %s",
-            device_type,
-            self.request.retries + 1,
-            self.max_retries,
-            countdown,
-            exc,
+        failure = build_failure_info(
+            exc, device_type=device_type, fallback_url=fallback_url
         )
-        raise self.retry(exc=exc, countdown=countdown)
-    except requests.exceptions.HTTPError as exc:
-        status_code = exc.response.status_code if exc.response is not None else None
-        logger.error(
-            "Permanent municipality API rejection (%s) for %s: %s",
-            status_code,
-            device_type,
-            exc,
+        MunicipalityLogger.log_access_failure(
+            device_type=device_type,
+            device_id=device_id,
+            reading_dt=reading_dt,
+            failure=failure,
+            attempt=attempt,
+            max_attempts=max_attempts,
+            task_id=task_id,
+        )
+        MunicipalityLogger.log_skipped_unsupported(
+            device_type=device_type,
+            device_id=device_id,
+            reading_dt=reading_dt,
+            failure=failure,
+            task_id=task_id,
+        )
+        MunicipalityAlertManager.record_failure(
+            failure,
+            device_type=device_type,
+            device_id=device_id,
+            reading_dt=reading_dt,
+        )
+        return
+    except MunicipalityConfigError as exc:
+        failure = build_failure_info(
+            exc, device_type=device_type, fallback_url=fallback_url
+        )
+        MunicipalityLogger.log_access_failure(
+            device_type=device_type,
+            device_id=device_id,
+            reading_dt=reading_dt,
+            failure=failure,
+            attempt=attempt,
+            max_attempts=max_attempts,
+            task_id=task_id,
+        )
+        MunicipalityLogger.log_final_failure(
+            device_type=device_type,
+            device_id=device_id,
+            reading_dt=reading_dt,
+            failure=failure,
+            attempt=attempt,
+            max_attempts=max_attempts,
+            task_id=task_id,
+        )
+        MunicipalityAlertManager.record_failure(
+            failure,
+            device_type=device_type,
+            device_id=device_id,
+            reading_dt=reading_dt,
         )
         raise
+    except MunicipalityAPIError as exc:
+        failure = build_failure_info(
+            exc, device_type=device_type, fallback_url=fallback_url
+        )
+        MunicipalityLogger.log_access_failure(
+            device_type=device_type,
+            device_id=device_id,
+            reading_dt=reading_dt,
+            failure=failure,
+            attempt=attempt,
+            max_attempts=max_attempts,
+            task_id=task_id,
+        )
+        has_retries_left = self.request.retries < (self.max_retries or 0)
+        if has_retries_left:
+            countdown = _backoff_countdown(self.request.retries, base=10, cap=300)
+            MunicipalityLogger.log_retry_scheduled(
+                device_type=device_type,
+                device_id=device_id,
+                reading_dt=reading_dt,
+                failure=failure,
+                attempt=attempt,
+                max_attempts=max_attempts,
+                countdown=countdown,
+                task_id=task_id,
+            )
+            if failure.alert_immediately:
+                MunicipalityAlertManager.record_failure(
+                    failure,
+                    device_type=device_type,
+                    device_id=device_id,
+                    reading_dt=reading_dt,
+                )
+            raise self.retry(exc=exc, countdown=countdown)
+
+        MunicipalityLogger.log_final_failure(
+            device_type=device_type,
+            device_id=device_id,
+            reading_dt=reading_dt,
+            failure=failure,
+            attempt=attempt,
+            max_attempts=max_attempts,
+            task_id=task_id,
+        )
+        MunicipalityAlertManager.record_failure(
+            failure,
+            device_type=device_type,
+            device_id=device_id,
+            reading_dt=reading_dt,
+        )
+        raise
+    except requests.exceptions.HTTPError as exc:
+        failure = build_failure_info(
+            exc, device_type=device_type, fallback_url=fallback_url
+        )
+        MunicipalityLogger.log_access_failure(
+            device_type=device_type,
+            device_id=device_id,
+            reading_dt=reading_dt,
+            failure=failure,
+            attempt=attempt,
+            max_attempts=max_attempts,
+            task_id=task_id,
+        )
+        MunicipalityLogger.log_final_failure(
+            device_type=device_type,
+            device_id=device_id,
+            reading_dt=reading_dt,
+            failure=failure,
+            attempt=attempt,
+            max_attempts=max_attempts,
+            task_id=task_id,
+        )
+        MunicipalityAlertManager.record_failure(
+            failure,
+            device_type=device_type,
+            device_id=device_id,
+            reading_dt=reading_dt,
+        )
+        raise
+    except Exception as exc:
+        failure = build_failure_info(
+            exc, device_type=device_type, fallback_url=fallback_url
+        )
+        MunicipalityLogger.log_access_failure(
+            device_type=device_type,
+            device_id=device_id,
+            reading_dt=reading_dt,
+            failure=failure,
+            attempt=attempt,
+            max_attempts=max_attempts,
+            task_id=task_id,
+        )
+        MunicipalityLogger.log_final_failure(
+            device_type=device_type,
+            device_id=device_id,
+            reading_dt=reading_dt,
+            failure=failure,
+            attempt=attempt,
+            max_attempts=max_attempts,
+            task_id=task_id,
+            exc_info=True,
+        )
+        MunicipalityAlertManager.record_failure(
+            failure,
+            device_type=device_type,
+            device_id=device_id,
+            reading_dt=reading_dt,
+        )
+        raise
+
+    MunicipalityLogger.log_access_success(
+        device_type=device_type,
+        device_id=device_id,
+        reading_dt=reading_dt,
+        result=result if isinstance(result, MunicipalityForwardResult) else None,
+        attempt=attempt,
+        max_attempts=max_attempts,
+        task_id=task_id,
+    )
+    MunicipalityAlertManager.record_success(
+        device_type=device_type,
+        device_id=device_id,
+    )
 
 
 @shared_task(
@@ -141,6 +322,18 @@ def refresh_continuous_aggregates(self, device_code, start_iso, end_iso):
 
     try:
         ContinuousAggregateService.refresh_for_device(device_code, start, end)
+        spec = get_device_spec(device_code)
+        did_air_backfill = False
+        if spec.code in AIR_AGGREGATE_DEVICE_TYPES:
+            LatestAggregateSyncService.backfill_air_rolling_range(
+                spec.code, start, end
+            )
+            did_air_backfill = True
+        if end >= timezone.localtime(timezone.now()) - timedelta(days=7):
+            LatestAggregateSyncService.sync_for_device_type(
+                spec.code,
+                include_air_rolling=not did_air_backfill,
+            )
     except ContinuousAggregateRefreshBusy as exc:
         countdown = _backoff_countdown(self.request.retries, base=30, cap=600)
         logger.warning(
@@ -192,3 +385,209 @@ def flush_pending_cagg_refresh(self, device_code, owner_key, expected_version):
             max_ts,
         )
         refresh_continuous_aggregates.delay(device_code, min_ts, max_ts)
+
+
+@shared_task(
+    bind=True,
+    queue="ingestion_cagg",
+    max_retries=3,
+    acks_late=True,
+    reject_on_worker_lost=True,
+)
+def sync_latest_thirty_min_sound(self):
+    """
+    Sync LatestData for Granularity.THIRTY_MINUTE (30) for sound devices (OSPL
+    30-minute online index). Scheduled every 30 minutes at :02 and :32 (just after
+    the :00:01 / :30:01 thirty_min_ospl CAGG refresh policy completes).
+    """
+    _refresh_db_connections()
+    try:
+        count = LatestAggregateSyncService.sync_thirty_min_latest()
+        logger.info("Synced LatestData thirty_min_sound=%s", count)
+        return {"thirty_min_sound": count}
+    except (OperationalError, InterfaceError) as exc:
+        countdown = _backoff_countdown(self.request.retries, base=15, cap=180)
+        logger.warning(
+            "Transient DB error syncing 30-min sound LatestData (retry in %ss): %s",
+            countdown,
+            exc,
+        )
+        raise self.retry(exc=exc, countdown=countdown)
+
+
+@shared_task(
+    bind=True,
+    queue="ingestion_cagg",
+    max_retries=3,
+    acks_late=True,
+    reject_on_worker_lost=True,
+)
+def sync_latest_hourly_and_nowcast(self, anchor_hour_iso=None):
+    """
+    Sync LatestData for:
+    - Granularity.HOURLY (1) across all air & sound devices
+    - Granularity.TWELVE_HOURS (12, EPA NowCast) across all air devices
+    - Granularity.TWENTY_FOUR_HOURS (24, EPA Rolling 24h) across all air devices
+    Scheduled every hour at :03 (just after hourly CAGG refresh policies complete).
+    """
+    _refresh_db_connections()
+    anchor_hour = parse_datetime(anchor_hour_iso) if anchor_hour_iso else None
+    try:
+        hourly_count = LatestAggregateSyncService.sync_hourly_latest()
+        nowcast_count = LatestAggregateSyncService.sync_air_nowcast(
+            anchor_hour=anchor_hour
+        )
+        rolling_24h_count = LatestAggregateSyncService.sync_air_rolling_24h(
+            anchor_hour=anchor_hour
+        )
+        logger.info(
+            "Synced LatestData hourly=%s nowcast=%s rolling_24h=%s",
+            hourly_count,
+            nowcast_count,
+            rolling_24h_count,
+        )
+        return {
+            "hourly": hourly_count,
+            "nowcast": nowcast_count,
+            "rolling_24h": rolling_24h_count,
+        }
+    except (OperationalError, InterfaceError) as exc:
+        countdown = _backoff_countdown(self.request.retries, base=15, cap=180)
+        logger.warning(
+            "Transient DB error syncing hourly/NowCast/rolling24h LatestData (retry in %ss): %s",
+            countdown,
+            exc,
+        )
+        raise self.retry(exc=exc, countdown=countdown)
+
+
+@shared_task(
+    bind=True,
+    queue="ingestion_cagg",
+    max_retries=3,
+    acks_late=True,
+    reject_on_worker_lost=True,
+)
+def sync_latest_daily_air(self):
+    """
+    Sync LatestData for Granularity.DAILY (2) across all air devices
+    (SAPA, SATA, OSPM, ESPS). Scheduled daily at 10:06+03:30 (just after
+    the 10:04 daily air CAGG refresh policy completes).
+    """
+    _refresh_db_connections()
+    try:
+        count = LatestAggregateSyncService.sync_daily_latest(
+            device_types=AIR_AGGREGATE_DEVICE_TYPES
+        )
+        logger.info("Synced LatestData daily_air=%s", count)
+        return {"daily_air": count}
+    except (OperationalError, InterfaceError) as exc:
+        countdown = _backoff_countdown(self.request.retries, base=30, cap=300)
+        logger.warning(
+            "Transient DB error syncing daily air LatestData (retry in %ss): %s",
+            countdown,
+            exc,
+        )
+        raise self.retry(exc=exc, countdown=countdown)
+
+
+@shared_task(
+    bind=True,
+    queue="ingestion_cagg",
+    max_retries=3,
+    acks_late=True,
+    reject_on_worker_lost=True,
+)
+def sync_latest_daily_sound(self):
+    """
+    Sync LatestData for sound period and daily granularities:
+    - Granularity.DAYTIME (7): OSPL daytime LEQ (07:00->22:00, publishes at 22:06)
+    - Granularity.NIGHTTIME (22): OSPL nighttime LEQ (22:00->07:00, publishes at 07:06)
+    - Granularity.DAILY (2): OSPL Daily Ldn (publishes at 22:06)
+
+    Scheduled hourly at :06 (just after :04 nighttime_leq_cagg / daytime_leq_cagg
+    refresh policies complete, so 07:06 publishes nighttime, 22:06 publishes daytime
+    and Daily Ldn, and late batches update within 1h).
+    """
+    _refresh_db_connections()
+    try:
+        daytime_count = LatestAggregateSyncService.sync_sound_daytime_latest()
+        nighttime_count = LatestAggregateSyncService.sync_sound_nighttime_latest()
+        daily_count = LatestAggregateSyncService.sync_daily_latest(
+            device_types=SOUND_AGGREGATE_DEVICE_TYPES
+        )
+        logger.info(
+            "Synced LatestData sound daytime=%s nighttime=%s daily=%s",
+            daytime_count,
+            nighttime_count,
+            daily_count,
+        )
+        return {
+            "daytime_sound": daytime_count,
+            "nighttime_sound": nighttime_count,
+            "daily_sound": daily_count,
+        }
+    except (OperationalError, InterfaceError) as exc:
+        countdown = _backoff_countdown(self.request.retries, base=30, cap=300)
+        logger.warning(
+            "Transient DB error syncing daily/period sound LatestData (retry in %ss): %s",
+            countdown,
+            exc,
+        )
+        raise self.retry(exc=exc, countdown=countdown)
+
+
+@shared_task(
+    bind=True,
+    queue="ingestion_cagg",
+    max_retries=3,
+    acks_late=True,
+    reject_on_worker_lost=True,
+)
+def sync_latest_daily_temperature(self):
+    """
+    Sync LatestData for Granularity.DAILY_TEMPERATURE (20) across all air devices.
+    Scheduled daily at 00:06+03:30 (just after 00:04 daily_*_temp CAGG refresh).
+    """
+    _refresh_db_connections()
+    try:
+        count = LatestAggregateSyncService.sync_daily_temperature_latest()
+        logger.info("Synced LatestData daily_temperature=%s", count)
+        return {"daily_temperature": count}
+    except (OperationalError, InterfaceError) as exc:
+        countdown = _backoff_countdown(self.request.retries, base=30, cap=300)
+        logger.warning(
+            "Transient DB error syncing daily temperature LatestData (retry in %ss): %s",
+            countdown,
+            exc,
+        )
+        raise self.retry(exc=exc, countdown=countdown)
+
+
+@shared_task(
+    bind=True,
+    queue="ingestion_cagg",
+    max_retries=3,
+    acks_late=True,
+    reject_on_worker_lost=True,
+)
+def detect_offline_devices(self):
+    """
+    Periodic task (every 5 minutes) scanning LatestData (Granularity.THREE_MINUTE,
+    strictly pre-interpolation) to detect devices and sub-devices offline for more
+    than the configured threshold (default 60 minutes), close recovered outages, and
+    deliver deduplicated notifications.
+    """
+    _refresh_db_connections()
+    try:
+        summary = OfflineDeviceService.scan_latest_data(send_notifications=True)
+        logger.info("Offline device scan completed: %s", summary)
+        return summary
+    except (OperationalError, InterfaceError) as exc:
+        countdown = _backoff_countdown(self.request.retries, base=15, cap=180)
+        logger.warning(
+            "Transient DB error scanning offline devices (retry in %ss): %s",
+            countdown,
+            exc,
+        )
+        raise self.retry(exc=exc, countdown=countdown)

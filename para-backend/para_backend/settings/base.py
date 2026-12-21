@@ -2,12 +2,16 @@
 # vim: ai ts=4 sts=4 et sw=4
 
 import os
+from celery.schedules import crontab
 from django.utils.translation import gettext_lazy as _
 from kombu import Exchange, Queue
 from datetime import timedelta
 
-# from dotenv import load_dotenv
-from datetime import timedelta
+from para_backend.logging_config import (
+    DEFAULT_LOG_BACKUP_COUNT,
+    DEFAULT_LOG_MAX_BYTES,
+    build_logging_config,
+)
 
 # load_dotenv()
 
@@ -59,9 +63,60 @@ CELERY_TASK_ROUTES = {
         "queue": "ingestion_cagg",
         "routing_key": "ingestion_cagg",
     },
+    "para_backend.apps.device.tasks.sync_latest_thirty_min_sound": {
+        "queue": "ingestion_cagg",
+        "routing_key": "ingestion_cagg",
+    },
+    "para_backend.apps.device.tasks.sync_latest_hourly_and_nowcast": {
+        "queue": "ingestion_cagg",
+        "routing_key": "ingestion_cagg",
+    },
+    "para_backend.apps.device.tasks.sync_latest_daily_air": {
+        "queue": "ingestion_cagg",
+        "routing_key": "ingestion_cagg",
+    },
+    "para_backend.apps.device.tasks.sync_latest_daily_sound": {
+        "queue": "ingestion_cagg",
+        "routing_key": "ingestion_cagg",
+    },
+    "para_backend.apps.device.tasks.sync_latest_daily_temperature": {
+        "queue": "ingestion_cagg",
+        "routing_key": "ingestion_cagg",
+    },
     "para_backend.apps.device.tasks.forward_reading_to_municipality": {
         "queue": "ingestion_ext_api",
         "routing_key": "ingestion_ext_api",
+    },
+    "para_backend.apps.device.tasks.detect_offline_devices": {
+        "queue": "ingestion_cagg",
+        "routing_key": "ingestion_cagg",
+    },
+}
+
+CELERY_BEAT_SCHEDULE = {
+    "detect-offline-devices": {
+        "task": "para_backend.apps.device.tasks.detect_offline_devices",
+        "schedule": crontab(minute="*/5"),
+    },
+    "sync-latest-thirty-min-sound": {
+        "task": "para_backend.apps.device.tasks.sync_latest_thirty_min_sound",
+        "schedule": crontab(minute="2,32"),
+    },
+    "sync-latest-hourly-and-nowcast": {
+        "task": "para_backend.apps.device.tasks.sync_latest_hourly_and_nowcast",
+        "schedule": crontab(minute=3),
+    },
+    "sync-latest-daily-air": {
+        "task": "para_backend.apps.device.tasks.sync_latest_daily_air",
+        "schedule": crontab(hour=10, minute=6),
+    },
+    "sync-latest-daily-sound": {
+        "task": "para_backend.apps.device.tasks.sync_latest_daily_sound",
+        "schedule": crontab(minute=6),
+    },
+    "sync-latest-daily-temperature": {
+        "task": "para_backend.apps.device.tasks.sync_latest_daily_temperature",
+        "schedule": crontab(hour=0, minute=6),
     },
 }
 
@@ -103,7 +158,24 @@ DEBUG = get_env_var("DEBUG", "False") == "True"
 
 TEST = get_env_var("TEST", "False") == "True"
 
-ADMINS = (("Sadaf Vafaeipour", "sadaf.v.78@gmail.com"),)
+
+def _parse_admins(raw_admins: str):
+    if not raw_admins or not raw_admins.strip():
+        return (("Sadaf Vafaeipour", "sadaf.v.78@gmail.com"),)
+    parsed = []
+    for entry in raw_admins.split(","):
+        item = entry.strip()
+        if not item:
+            continue
+        if ":" in item:
+            name, email = item.split(":", 1)
+            parsed.append((name.strip() or email.strip(), email.strip()))
+        else:
+            parsed.append((item, item))
+    return tuple(parsed) or (("Sadaf Vafaeipour", "sadaf.v.78@gmail.com"),)
+
+
+ADMINS = _parse_admins(get_env_var("ADMINS", ""))
 
 MANAGERS = ADMINS
 
@@ -317,72 +389,47 @@ WSGI_APPLICATION = "para_backend.wsgi.application"
 
 FIXTURE_DIRS = (os.path.join(PROJECT_PATH, "fixtures"),)
 
-# See http://docs.djangoproject.com/en/dev/topics/logging for
-# more details on how to customize your logging configuration.
-LOGGING = {
-    "version": 1,
-    "disable_existing_loggers": True,
-    "filters": {"require_debug_false": {"()": "django.utils.log.RequireDebugFalse"}},
-    "formatters": {
-        "standard": {
-            "format": "%(asctime)s %(name)-20s %(levelname)-8s %(message)s",
-        },
-    },
-    "handlers": {
-        "null": {
-            "class": "logging.NullHandler",
-        },
-        "mail_admins": {
-            "level": "ERROR",
-            "filters": ["require_debug_false"],
-            "class": "django.utils.log.AdminEmailHandler",
-        },
-        "console": {
-            "level": "DEBUG" if DEBUG else "WARNING",
-            "class": "logging.StreamHandler",
-            "formatter": "standard",
-        },
-        "file": {
-            "level": "DEBUG" if DEBUG else "WARNING",
-            "class": "logging.handlers.RotatingFileHandler",
-            "formatter": "standard",
-            "filename": os.path.join(PROJECT_PATH, "logs", "para_backend.log"),
-            "maxBytes": 20 * 1024 * 1024,  # 20 MBs
-            "backupCount": 40,
-        },
-    },
-    "loggers": {
-        "django": {
-            "handlers": ["console"] if DEBUG else ["file"],
-            "propagate": True,
-            "level": "WARNING" if DEBUG else "ERROR",
-        },
-        "django.request": {
-            "handlers": ["mail_admins"],
-            "level": "WARNING" if DEBUG else "ERROR",
-            "propagate": True,
-        },
-        "django.db.backends": {
-            "level": "DEBUG" if DEBUG else "WARNING",
-            "handlers": ["console"] if DEBUG else ["file"],
-        },
-        "para_backend": {
-            "handlers": ["console"] if DEBUG else ["file"],
-            "level": "INFO" if DEBUG else "WARNING",
-            "propagate": False,
-        },
-        "celery": {
-            "handlers": ["console"] if DEBUG else ["file"],
-            "level": "INFO" if DEBUG else "WARNING",
-            "propagate": False,
-        },
-        "asil": {
-            "handlers": ["console"] if DEBUG else ["file"],
-            "level": "DEBUG" if DEBUG else "ERROR",
-            "propagate": True,
-        },
-    },
-}
+# Centralized container-separated logging configuration.
+# Every container shares ``logs/`` (mounted as ``./logs:/app/logs``) and writes
+# into ``logs/<service_name>/{info,warning,error}.log`` (plus ``debug.log`` in
+# DEBUG mode), while Shiraz Municipality forwarding writes to
+# ``logs/municipality_shrz/{access,error}.log``.
+LOG_DIR = get_env_var("LOG_DIR", os.path.join(PROJECT_ROOT, "logs"))
+LOG_FORMAT = get_env_var("LOG_FORMAT", "readable")
+LOG_MAX_BYTES = int(get_env_var("LOG_MAX_BYTES", DEFAULT_LOG_MAX_BYTES))
+LOG_BACKUP_COUNT = int(get_env_var("LOG_BACKUP_COUNT", DEFAULT_LOG_BACKUP_COUNT))
+SHRZ_MUNICIPALITY_LOG_MAX_BYTES = int(
+    get_env_var("SHRZ_MUNICIPALITY_LOG_MAX_BYTES", LOG_MAX_BYTES)
+)
+SHRZ_MUNICIPALITY_LOG_BACKUP_COUNT = int(
+    get_env_var("SHRZ_MUNICIPALITY_LOG_BACKUP_COUNT", LOG_BACKUP_COUNT)
+)
+LOG_TO_FILE = get_env_var("LOG_TO_FILE", "False" if TEST else "True") == "True"
+LOG_TO_CONSOLE = get_env_var("LOG_TO_CONSOLE", "True") == "True"
+LOG_SQL = get_env_var("LOG_SQL", "False") == "True"
+
+
+def configure_service_logging(
+    default_service_name: str, *, include_municipality: bool = True
+):
+    service_name = get_env_var("LOG_SERVICE", default_service_name)
+    return service_name, build_logging_config(
+        log_dir=LOG_DIR,
+        service_name=service_name,
+        debug=DEBUG,
+        log_format=LOG_FORMAT,
+        max_bytes=LOG_MAX_BYTES,
+        backup_count=LOG_BACKUP_COUNT,
+        municipality_max_bytes=SHRZ_MUNICIPALITY_LOG_MAX_BYTES,
+        municipality_backup_count=SHRZ_MUNICIPALITY_LOG_BACKUP_COUNT,
+        log_to_file=LOG_TO_FILE,
+        log_to_console=LOG_TO_CONSOLE,
+        log_sql=LOG_SQL,
+        include_municipality=include_municipality,
+    )
+
+
+LOG_SERVICE_NAME, LOGGING = configure_service_logging("default")
 
 INSTALLED_APPS = (
     # Internal Django Apps
@@ -419,14 +466,15 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = int(get_env_var("FILE_UPLOAD_MAX_MEMORY_SIZE", 262
 # See also https://docs.djangoproject.com/en/3.0/ref/settings/#file-upload-permissions
 FILE_UPLOAD_PERMISSIONS = 0o644
 UPLOAD_PATH = get_env_var("UPLOAD_PATH", "ups/")
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 
 # Subject-line prefix for email messages sent.
 EMAIL_SUBJECT_PREFIX = _("[Asil] ")
 
-DEFAULT_FROM_EMAIL = "Salehian <noreply@salehianasil.com>"
+DEFAULT_FROM_EMAIL = get_env_var(
+    "DEFAULT_FROM_EMAIL", "Salehian <noreply@salehianasil.com>"
+)
 
-SERVER_EMAIL = "server@salehianasil.com"
+SERVER_EMAIL = get_env_var("SERVER_EMAIL", "server@salehianasil.com")
 
 # Set model for using in authentication
 AUTH_USER_MODEL = "accounts.User"
@@ -462,7 +510,9 @@ SESSION_COOKIE_SECURE = get_env_var("SESSION_COOKIE_SECURE", "False") == "True"
 SESSION_EXPIRE_AT_BROWSER_CLOSE = (
     get_env_var("SESSION_EXPIRE_AT_BROWSER_CLOSE", "True") == "True"
 )
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_BACKEND = get_env_var(
+    "EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend"
+)
 # The host to use for sending email.
 EMAIL_HOST = get_env_var("EMAIL_HOST", "smtp.mailgun.org")
 
@@ -473,7 +523,7 @@ EMAIL_HOST_USER = get_env_var("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = get_env_var("EMAIL_HOST_PASSWORD", "")
 
 # Port to use for the SMTP server defined in EMAIL_HOST.
-EMAIL_PORT = get_env_var("EMAIL_PORT", 587)
+EMAIL_PORT = int(get_env_var("EMAIL_PORT", 587))
 
 # Whether to use a TLS (secure) connection when talking to the SMTP server.
 EMAIL_USE_TLS = get_env_var("EMAIL_USE_TLS", "True") == "True"
@@ -488,4 +538,47 @@ SHRZ_MUNICIPALITY_API_TIMEOUT = int(get_env_var("SHRZ_MUNICIPALITY_API_TIMEOUT",
 SHRZ_MUNICIPALITY_HTTP_METHOD = get_env_var("SHRZ_MUNICIPALITY_HTTP_METHOD", "POST")
 SHRZ_MUNICIPALITY_VERIFY_SSL = (
     get_env_var("SHRZ_MUNICIPALITY_VERIFY_SSL", "True") == "True"
+)
+# Master env switch for municipality alert emails (also toggleable live in Django Admin).
+SHRZ_MUNICIPALITY_EMAIL_ALERTS_ENABLED = (
+    get_env_var("SHRZ_MUNICIPALITY_EMAIL_ALERTS_ENABLED", "True") == "True"
+)
+SHRZ_MUNICIPALITY_ALERT_RECIPIENTS = [
+    addr.strip()
+    for addr in get_env_var("SHRZ_MUNICIPALITY_ALERT_RECIPIENTS", "").split(",")
+    if addr.strip()
+]
+SHRZ_MUNICIPALITY_ALERT_ON_RECOVERY = (
+    get_env_var("SHRZ_MUNICIPALITY_ALERT_ON_RECOVERY", "True") == "True"
+)
+SHRZ_MUNICIPALITY_ALERT_REMINDER_HOURS = int(
+    get_env_var("SHRZ_MUNICIPALITY_ALERT_REMINDER_HOURS", 0)
+)
+SHRZ_MUNICIPALITY_DB_FLUSH_INTERVAL_SECONDS = int(
+    get_env_var("SHRZ_MUNICIPALITY_DB_FLUSH_INTERVAL_SECONDS", 30)
+)
+
+# Offline device detection & notification settings (default threshold: > 60 minutes)
+OFFLINE_DEVICE_THRESHOLD_MINUTES = int(
+    get_env_var("OFFLINE_DEVICE_THRESHOLD_MINUTES", 60)
+)
+OFFLINE_DEVICE_EMAIL_ALERTS_ENABLED = (
+    get_env_var("OFFLINE_DEVICE_EMAIL_ALERTS_ENABLED", "True") == "True"
+)
+OFFLINE_DEVICE_ALERT_RECIPIENTS = [
+    addr.strip()
+    for addr in get_env_var("OFFLINE_DEVICE_ALERT_RECIPIENTS", "").split(",")
+    if addr.strip()
+]
+OFFLINE_DEVICE_ALERT_ON_RECOVERY = (
+    get_env_var("OFFLINE_DEVICE_ALERT_ON_RECOVERY", "True") == "True"
+)
+OFFLINE_DEVICE_ALERT_REMINDER_HOURS = int(
+    get_env_var("OFFLINE_DEVICE_ALERT_REMINDER_HOURS", 0)
+)
+OFFLINE_DEVICE_NOTIFY_DEVICE_USERS = (
+    get_env_var("OFFLINE_DEVICE_NOTIFY_DEVICE_USERS", "False") == "True"
+)
+OFFLINE_DEVICE_MONITOR_TEST_DEVICES = (
+    get_env_var("OFFLINE_DEVICE_MONITOR_TEST_DEVICES", "False") == "True"
 )

@@ -6,6 +6,10 @@ from django.utils.translation import gettext_lazy as _
 
 ROOT_URLCONF = "para_backend.urls.panel"
 
+LOG_SERVICE_NAME, LOGGING = configure_service_logging(
+    "api_panel", include_municipality=False
+)
+
 USE_I18N = False
 
 LANGUAGES = (("en-us", _("English")),)

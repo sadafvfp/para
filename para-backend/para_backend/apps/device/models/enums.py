@@ -18,9 +18,12 @@ class Granularity(models.IntegerChoices):
     THREE_MINUTE = 0, _("Online")
     HOURLY = 1, _("Hourly")
     DAILY = 2, _("Daily")
+    DAYTIME = 7, _("Daytime")
     TWELVE_HOURS = 12, _("12 Hours")
     DAILY_TEMPERATURE = 20, _("Daily Temperature")
+    NIGHTTIME = 22, _("Nighttime")
     TWENTY_FOUR_HOURS = 24, _("24 Hours")
+    THIRTY_MINUTE = 30, _("30 Minutes")
 
 
 class DeviceCategory(models.TextChoices):

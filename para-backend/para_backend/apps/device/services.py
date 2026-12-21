@@ -2,6 +2,7 @@ from datetime import timedelta
 import hashlib
 import json
 import logging
+import time
 import uuid
 
 from django.conf import settings
@@ -27,8 +28,15 @@ from .exceptions import (
     ContinuousAggregateRefreshBusy,
     DataDropped,
     MunicipalityAPIError,
+    MunicipalityConfigError,
 )
 from .formatters import MunicipalityFormatter
+from .municipality_monitoring import (
+    MunicipalityForwardResult,
+    classify_request_exception,
+    extract_response_excerpt,
+)
+from .offline_monitoring import OfflineDeviceService
 from .models import (
     DataStatus,
     Device,
@@ -230,6 +238,65 @@ class LatestDataService:
         with connection.cursor() as cursor:
             cursor.execute(sql, params)
 
+    @staticmethod
+    def bulk_upsert_main_devices(
+        granularity,
+        status,
+        entries,
+        *,
+        allow_equal=True,
+    ) -> int:
+        """
+        Bulk-upsert main-device ``LatestData`` rows (``sub_device_id IS NULL``)
+        for a given ``(granularity, status)``.
+
+        ``entries`` is an iterable of ``(device_pk, created_datetime, payload_dict)``.
+        When ``allow_equal=True`` (default for aggregate granularities 1, 2, 7, 12,
+        20, 22, 24, 30), re-running a sync for the same bucket timestamp refreshes
+        ``data`` while never allowing an older timestamp to overwrite a newer one.
+        Returns the number of submitted entries.
+        """
+        entry_list = list(entries)
+        if not entry_list:
+            return 0
+
+        op = ">=" if allow_equal else ">"
+        total = 0
+        with transaction.atomic():
+            with connection.cursor() as cursor:
+                for offset in range(0, len(entry_list), BULK_INSERT_BATCH_SIZE):
+                    chunk = entry_list[offset : offset + BULK_INSERT_BATCH_SIZE]
+                    values_sql = []
+                    params = []
+                    for device_pk, created_dt, payload_data in chunk:
+                        values_sql.append("(%s, NULL, %s, %s, %s, %s::jsonb)")
+                        params.extend(
+                            [
+                                device_pk,
+                                int(status),
+                                int(granularity),
+                                created_dt,
+                                json.dumps(payload_data, cls=DjangoJSONEncoder),
+                            ]
+                        )
+
+                    sql = f"""
+                        INSERT INTO device_latestdata (
+                            device_id, sub_device_id, status, granularity, created_datetime, data
+                        )
+                        VALUES {", ".join(values_sql)}
+                        ON CONFLICT (device_id, status, granularity)
+                        WHERE sub_device_id IS NULL
+                        DO UPDATE SET
+                            created_datetime = EXCLUDED.created_datetime,
+                            data = EXCLUDED.data
+                        WHERE device_latestdata.created_datetime IS NULL
+                           OR EXCLUDED.created_datetime {op} device_latestdata.created_datetime;
+                    """
+                    cursor.execute(sql, params)
+                    total += len(chunk)
+        return total
+
 
 class MunicipalityForwardingService:
     @staticmethod
@@ -242,17 +309,45 @@ class MunicipalityForwardingService:
     @staticmethod
     def forward(device_type, payload):
         formatter = MunicipalityFormatter.get(device_type)
-        token = settings.SHRZ_MUNICIPALITY_AUTH_TOKEN
+        url = (MunicipalityForwardingService._build_url(device_type) or "").strip()
+        method = getattr(settings, "SHRZ_MUNICIPALITY_HTTP_METHOD", "POST").upper()
+        token = (getattr(settings, "SHRZ_MUNICIPALITY_AUTH_TOKEN", "") or "").strip()
+
+        if not url:
+            raise MunicipalityConfigError(
+                "SHRZ_MUNICIPALITY_API_URL / SHRZ_MUNICIPALITY_API_BASE_URL is not configured.",
+                stage="config",
+                category="invalid_url",
+                url="",
+                http_method=method,
+            )
+        if not token:
+            raise MunicipalityConfigError(
+                "SHRZ_MUNICIPALITY_AUTH_TOKEN is not configured.",
+                stage="config",
+                category="missing_token",
+                url=url,
+                http_method=method,
+            )
+
         headers = {"Authorization": f"Api-Key {token}"}
         body_payload = payload.copy()
         body_payload.pop("created_datetime", None)
-        body = formatter.format(body_payload)
+        try:
+            body = formatter.format(body_payload)
+        except Exception as exc:
+            raise MunicipalityConfigError(
+                f"Failed to format municipality payload for {device_type}: {exc}",
+                stage="config",
+                category="format_error",
+                url=url,
+                http_method=method,
+            ) from exc
 
-        url = MunicipalityForwardingService._build_url(device_type)
         timeout = settings.SHRZ_MUNICIPALITY_API_TIMEOUT
         verify_ssl = getattr(settings, "SHRZ_MUNICIPALITY_VERIFY_SSL", True)
-        method = getattr(settings, "SHRZ_MUNICIPALITY_HTTP_METHOD", "POST").upper()
 
+        started = time.monotonic()
         try:
             if method == "GET":
                 response = requests.get(
@@ -271,13 +366,25 @@ class MunicipalityForwardingService:
                     verify=verify_ssl,
                 )
             response.raise_for_status()
-        except requests.exceptions.HTTPError as exc:
-            status_code = exc.response.status_code if exc.response is not None else None
-            if status_code and 400 <= status_code < 500:
-                raise
-            raise MunicipalityAPIError(str(exc), status_code=status_code) from exc
         except requests.exceptions.RequestException as exc:
-            raise MunicipalityAPIError(str(exc)) from exc
+            latency_ms = int((time.monotonic() - started) * 1000)
+            raise classify_request_exception(
+                exc,
+                url=url,
+                http_method=method,
+                latency_ms=latency_ms,
+            ) from exc
+
+        latency_ms = int((time.monotonic() - started) * 1000)
+        raw_status = getattr(response, "status_code", None)
+        status_code = raw_status if isinstance(raw_status, int) else 200
+        return MunicipalityForwardResult(
+            url=url,
+            http_method=method,
+            status_code=status_code,
+            latency_ms=latency_ms,
+            response_excerpt=extract_response_excerpt(response),
+        )
 
 
 class IngestionService:
@@ -610,6 +717,11 @@ class HistoryDataService:
         production_timestamps = []
 
         with transaction.atomic():
+            offline_cfg = OfflineDeviceService.get_effective_config()
+            prev_real_seen_at = OfflineDeviceService.get_last_real_seen(
+                device_info,
+                monitor_test_devices=offline_cfg.monitor_test_devices,
+            )
             existing_buckets = cls._find_existing_buckets(spec, identity, all_timestamps)
 
             model_instances = []
@@ -654,6 +766,21 @@ class HistoryDataService:
                 spec=spec,
                 records_by_status=latest_by_status,
             )
+
+            try:
+                with transaction.atomic():
+                    OfflineDeviceService.handle_batch_readings(
+                        device_info,
+                        timestamps=all_timestamps,
+                        prev_real_seen_at=prev_real_seen_at,
+                        send_notifications=False,
+                    )
+            except Exception:
+                logger.exception(
+                    "Failed to update offline tracking during batch insert for %s (%s)",
+                    spec.code,
+                    owner_key,
+                )
 
             transaction.on_commit(
                 lambda: cls._post_commit_hooks(

@@ -7,6 +7,10 @@ from .base import *  # NOQA
 
 ROOT_URLCONF = "para_backend.urls.api"
 
+LOG_SERVICE_NAME, LOGGING = configure_service_logging(
+    "api_public", include_municipality=False
+)
+
 USE_I18N = True
 
 LANGUAGES = (

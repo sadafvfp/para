@@ -304,7 +304,7 @@ DEVICE_REGISTRY: dict[str, DeviceSpec] = {
         cagg_views=(
             ("thirty_min_ospl", timedelta(minutes=30)),
             ("hourly_ospl", timedelta(hours=1)),
-            ("nighttime_leq", timedelta(days=1)),
+            ("nighttime_leq_cagg", timedelta(days=1)),
             ("daytime_leq_cagg", timedelta(days=1)),
         ),
     ),

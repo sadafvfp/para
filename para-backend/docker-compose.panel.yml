@@ -20,12 +20,14 @@ services:
       -b 0.0.0.0:8000
     environment:
       - DJANGO_SETTINGS_MODULE=para_backend.settings.panel
+      - PARA_BACKEND_LOG_DIR=/app/logs
+      - PARA_BACKEND_LOG_SERVICE=api_panel
     env_file:
       - .env
     ports:
       - "8008:8000"
     volumes:
-      - ./logs:/app/shrz
+      - ./logs:/app/logs
     networks:
       - app-shared-network
     restart: always
@@ -39,10 +41,12 @@ services:
     command: celery -A config worker -Q panel_login --pool=gevent --concurrency=10 --loglevel=info
     environment:
       - DJANGO_SETTINGS_MODULE=config.settings.panel
+      - PARA_BACKEND_LOG_DIR=/app/logs
+      - PARA_BACKEND_LOG_SERVICE=worker_panel
     env_file:
       - .env
     volumes:
-      - ./logs:/app/shrz
+      - ./logs:/app/logs
     networks:
       - app-shared-network
     restart: always
