@@ -35,7 +35,7 @@ def test_municipality_post_success(mocker, settings):
     response = Mock()
     response.raise_for_status.return_value = None
     post = mocker.patch(
-        "para_backend.apps.device.services.requests.post",
+        "para_backend.apps.device.services.requests.Session.post",
         return_value=response,
     )
 
@@ -71,7 +71,7 @@ def test_municipality_get_mode_and_base_url(mocker, settings):
     response = Mock()
     response.raise_for_status.return_value = None
     get = mocker.patch(
-        "para_backend.apps.device.services.requests.get",
+        "para_backend.apps.device.services.requests.Session.get",
         return_value=response,
     )
 
@@ -112,7 +112,7 @@ def test_municipality_400_is_not_retryable(mocker, settings):
         response=Mock(status_code=400)
     )
     mocker.patch(
-        "para_backend.apps.device.services.requests.post",
+        "para_backend.apps.device.services.requests.Session.post",
         return_value=response,
     )
 
@@ -131,7 +131,7 @@ def test_municipality_500_becomes_retryable_error(mocker, settings):
         response=Mock(status_code=500)
     )
     mocker.patch(
-        "para_backend.apps.device.services.requests.post",
+        "para_backend.apps.device.services.requests.Session.post",
         return_value=response,
     )
 
@@ -148,7 +148,7 @@ def test_municipality_network_timeout_becomes_retryable_error(mocker, settings):
     settings.SHRZ_MUNICIPALITY_HTTP_METHOD = "POST"
 
     mocker.patch(
-        "para_backend.apps.device.services.requests.post",
+        "para_backend.apps.device.services.requests.Session.post",
         side_effect=requests.exceptions.Timeout("connect timed out"),
     )
 

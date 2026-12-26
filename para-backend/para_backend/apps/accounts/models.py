@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models.functions import Lower
 from django.contrib.auth.models import AbstractUser
 from django.utils.translation import gettext_lazy as _
 from uuid import uuid4
@@ -27,6 +28,14 @@ class User(AbstractUser):
         default=False,
         help_text=_("Whether this user has verified his mobile number or not"),
     )
+
+    class Meta(AbstractUser.Meta):
+        constraints = [
+            models.UniqueConstraint(
+                Lower("username"),
+                name="unique_user_username_ci",
+            ),
+        ]
 
     def sms_user(self):
         pass

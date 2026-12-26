@@ -4,27 +4,22 @@ import nh3
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
-from rest_framework.validators import UniqueTogetherValidator, UniqueValidator
+from rest_framework.validators import UniqueTogetherValidator
 
-from para_backend.apps.device.models import DeviceInfo
+from para_backend.apps.device.models import Device
 from para_backend.apps.custom.serializers.fields import PersianDateTimeField
 
 
 class DeviceInfoSerializer(serializers.ModelSerializer):
-    device_id = serializers.IntegerField(
-        validators=[
-            UniqueValidator(
-                queryset=DeviceInfo.objects.all(),
-                message=_("ایستگاه با این شناسه از قبل موجود می‌باشد."),
-            )
-        ]
-    )
     created_at = PersianDateTimeField(interval=timedelta(minutes=1), read_only=True)
     updated_at = PersianDateTimeField(interval=timedelta(minutes=1), read_only=True)
 
     class Meta:
-        model = DeviceInfo
+        model = Device
         fields = [
+            "id",
+            "device_type",
+            "category",
             "status",
             "created_at",
             "updated_at",
@@ -35,15 +30,17 @@ class DeviceInfoSerializer(serializers.ModelSerializer):
             "device_id",
         ]
         read_only_fields = [
+            "id",
+            "category",
             "slug",
             "created_at",
             "updated_at",
         ]
         validators = [
             UniqueTogetherValidator(
-                queryset=DeviceInfo.objects.all(),
-                fields=["province", "city", "station_name"],
-                message=_("ایستگاهی با این استان، شهر و نام ایستگاه قبلا ثبت شده است."),
+                queryset=Device.objects.all(),
+                fields=["device_id", "device_type"],
+                message=_("ایستگاه با این شناسه و نوع دستگاه از قبل موجود می‌باشد."),
             )
         ]
 

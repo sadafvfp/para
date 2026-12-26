@@ -1,18 +1,204 @@
 from django.urls import path
-from ..views.latest import AirListAPIView
-from ..views.history import AirHistoryOnlineListAPIView
-from ..views.excel import AirExcelOnlineListAPIView
-from ..views.station import StationListAPIView
+
+from ..views.excel import (
+    AirExcelDailyListAPIView,
+    AirExcelHourlyListAPIView,
+    AirExcelNowCastListAPIView,
+    AirExcelRolling24hListAPIView,
+    CategoryExcelOnlineListAPIView,
+    SoundExcelDailyListAPIView,
+    SoundExcelDaytimeListAPIView,
+    SoundExcelHourlyListAPIView,
+    SoundExcelNighttimeListAPIView,
+    SoundExcelThirtyMinListAPIView,
+    StackExcelHourlyListAPIView,
+    SubDeviceExcelOnlineListAPIView,
+    WaterExcelHourlyListAPIView,
+    WeatherExcelHourlyListAPIView,
+)
+from ..views.history import (
+    AirHistoryDailyListAPIView,
+    AirHistoryHourlyListAPIView,
+    AirHistoryNowCastListAPIView,
+    AirHistoryRolling24hListAPIView,
+    CategoryHistoryOnlineListAPIView,
+    SoundHistoryDailyListAPIView,
+    SoundHistoryDaytimeListAPIView,
+    SoundHistoryHourlyListAPIView,
+    SoundHistoryNighttimeListAPIView,
+    SoundHistoryThirtyMinListAPIView,
+    StackHistoryHourlyListAPIView,
+    SubDeviceHistoryOnlineListAPIView,
+    WaterHistoryHourlyListAPIView,
+    WeatherHistoryHourlyListAPIView,
+)
+from ..views.latest import (
+    AirListAPIView,
+    SoundListAPIView,
+    StackListAPIView,
+    WaterListAPIView,
+    WeatherListAPIView,
+)
+from ..views.station import AccessibleStationsListAPIView, StationListAPIView
 
 urlpatterns = [
-    path("air/", AirListAPIView.as_view()),
+    # Latest data per category (map + table below map)
+    path("air/", AirListAPIView.as_view(), name="public-latest-air"),
+    path("sound/", SoundListAPIView.as_view(), name="public-latest-sound"),
+    path("stack/", StackListAPIView.as_view(), name="public-latest-stack"),
+    path("weather/", WeatherListAPIView.as_view(), name="public-latest-weather"),
+    path("water/", WaterListAPIView.as_view(), name="public-latest-water"),
+    # Authenticated station discovery & single-station page (device info + all granularities)
+    path(
+        "stations/accessible/",
+        AccessibleStationsListAPIView.as_view(),
+        name="public-accessible-stations",
+    ),
+    path(
+        "station/<str:category>/<str:slug>/",
+        StationListAPIView.as_view(),
+        name="public-station-detail",
+    ),
+    # Historical data & charts (paginated with LargeResultsSetPagination, ?page_size= up to 20000)
+    path(
+        "history/air/hourly/<str:slug>/",
+        AirHistoryHourlyListAPIView.as_view(),
+        name="public-history-air-hourly",
+    ),
+    path(
+        "history/air/daily/<str:slug>/",
+        AirHistoryDailyListAPIView.as_view(),
+        name="public-history-air-daily",
+    ),
+    path(
+        "history/air/nowcast/<str:slug>/",
+        AirHistoryNowCastListAPIView.as_view(),
+        name="public-history-air-nowcast",
+    ),
+    path(
+        "history/air/rolling24h/<str:slug>/",
+        AirHistoryRolling24hListAPIView.as_view(),
+        name="public-history-air-rolling24h",
+    ),
+    path(
+        "history/sound/30m/<str:slug>/",
+        SoundHistoryThirtyMinListAPIView.as_view(),
+        name="public-history-sound-30m",
+    ),
+    path(
+        "history/sound/hourly/<str:slug>/",
+        SoundHistoryHourlyListAPIView.as_view(),
+        name="public-history-sound-hourly",
+    ),
+    path(
+        "history/sound/daytime/<str:slug>/",
+        SoundHistoryDaytimeListAPIView.as_view(),
+        name="public-history-sound-daytime",
+    ),
+    path(
+        "history/sound/nighttime/<str:slug>/",
+        SoundHistoryNighttimeListAPIView.as_view(),
+        name="public-history-sound-nighttime",
+    ),
+    path(
+        "history/sound/daily/<str:slug>/",
+        SoundHistoryDailyListAPIView.as_view(),
+        name="public-history-sound-daily",
+    ),
+    path(
+        "history/stack/hourly/<str:slug>/",
+        StackHistoryHourlyListAPIView.as_view(),
+        name="public-history-stack-hourly",
+    ),
+    path(
+        "history/weather/hourly/<str:slug>/",
+        WeatherHistoryHourlyListAPIView.as_view(),
+        name="public-history-weather-hourly",
+    ),
+    path(
+        "history/water/hourly/<str:slug>/",
+        WaterHistoryHourlyListAPIView.as_view(),
+        name="public-history-water-hourly",
+    ),
+    path(
+        "history/sub/<str:sub_type>/online/<str:category>/<str:slug>/",
+        SubDeviceHistoryOnlineListAPIView.as_view(),
+        name="public-history-sub-online",
+    ),
     path(
         "history/<str:category>/online/<str:slug>/",
-        AirHistoryOnlineListAPIView.as_view(),
+        CategoryHistoryOnlineListAPIView.as_view(),
+        name="public-history-online",
+    ),
+    # Excel exports (XLSX via FastXLSXRenderer)
+    path(
+        "excel/air/hourly/<str:slug>/",
+        AirExcelHourlyListAPIView.as_view(),
+        name="public-excel-air-hourly",
+    ),
+    path(
+        "excel/air/daily/<str:slug>/",
+        AirExcelDailyListAPIView.as_view(),
+        name="public-excel-air-daily",
+    ),
+    path(
+        "excel/air/nowcast/<str:slug>/",
+        AirExcelNowCastListAPIView.as_view(),
+        name="public-excel-air-nowcast",
+    ),
+    path(
+        "excel/air/rolling24h/<str:slug>/",
+        AirExcelRolling24hListAPIView.as_view(),
+        name="public-excel-air-rolling24h",
+    ),
+    path(
+        "excel/sound/30m/<str:slug>/",
+        SoundExcelThirtyMinListAPIView.as_view(),
+        name="public-excel-sound-30m",
+    ),
+    path(
+        "excel/sound/hourly/<str:slug>/",
+        SoundExcelHourlyListAPIView.as_view(),
+        name="public-excel-sound-hourly",
+    ),
+    path(
+        "excel/sound/daytime/<str:slug>/",
+        SoundExcelDaytimeListAPIView.as_view(),
+        name="public-excel-sound-daytime",
+    ),
+    path(
+        "excel/sound/nighttime/<str:slug>/",
+        SoundExcelNighttimeListAPIView.as_view(),
+        name="public-excel-sound-nighttime",
+    ),
+    path(
+        "excel/sound/daily/<str:slug>/",
+        SoundExcelDailyListAPIView.as_view(),
+        name="public-excel-sound-daily",
+    ),
+    path(
+        "excel/stack/hourly/<str:slug>/",
+        StackExcelHourlyListAPIView.as_view(),
+        name="public-excel-stack-hourly",
+    ),
+    path(
+        "excel/weather/hourly/<str:slug>/",
+        WeatherExcelHourlyListAPIView.as_view(),
+        name="public-excel-weather-hourly",
+    ),
+    path(
+        "excel/water/hourly/<str:slug>/",
+        WaterExcelHourlyListAPIView.as_view(),
+        name="public-excel-water-hourly",
+    ),
+    path(
+        "excel/sub/<str:sub_type>/online/<str:category>/<str:slug>/",
+        SubDeviceExcelOnlineListAPIView.as_view(),
+        name="public-excel-sub-online",
     ),
     path(
         "excel/<str:category>/online/<str:slug>/",
-        AirExcelOnlineListAPIView.as_view(),
+        CategoryExcelOnlineListAPIView.as_view(),
+        name="public-excel-online",
     ),
-    path("station/<str:category>/<str:slug>/", StationListAPIView.as_view()),
 ]

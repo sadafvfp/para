@@ -339,6 +339,44 @@ class TestLatestDataServiceSubDevice:
         assert prev_dt == previous
         assert prev_data == {"spl": 50.0}
 
+    @pytest.mark.django_db
+    def test_sub_device_parent_reassignment_updates_latest_data_cleanly(
+        self, info, sub_info
+    ):
+        now = timezone.now()
+        LatestDataService.try_accept_and_store(
+            device_info=sub_info,
+            status=DataStatus.PRODUCTION,
+            payload={"spl": 52.0, "created_datetime": now},
+            min_gap=timedelta(minutes=3),
+        )
+        new_parent = Device.objects.create(
+            device_id=137,
+            device_type=DeviceType.SAPA,
+            status=DeviceStatus.PRODUCTION,
+            station_name="NewParent",
+            city="Tehran",
+            province="Tehran",
+        )
+        sub_info.parent = new_parent
+        sub_info.save(update_fields=["parent"])
+
+        accepted, prev_dt, _ = LatestDataService.try_accept_and_store(
+            device_info=sub_info,
+            status=DataStatus.PRODUCTION,
+            payload={"spl": 58.0, "created_datetime": now + timedelta(minutes=5)},
+            min_gap=timedelta(minutes=3),
+        )
+        assert accepted is True
+        assert prev_dt == now
+        row = LatestData.objects.get(
+            sub_device=sub_info,
+            status=DataStatus.PRODUCTION,
+            granularity=Granularity.THREE_MINUTE,
+        )
+        assert row.device == new_parent
+        assert row.data["spl"] == 58.0
+
 
 class TestIngestionServiceClassification:
     @pytest.mark.django_db

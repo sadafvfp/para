@@ -1,27 +1,36 @@
 #!/usr/bin/env python
 # vim: ai ts=4 sts=4 et sw=4
 
-from django.urls import path, include
-from django.views.i18n import JavaScriptCatalog
-from django.contrib import admin
+from dj_rest_auth.views import LogoutView
+from django.apps import apps
+from django.conf import settings
+from django.urls import include, path
 
-from . import urlpatterns
+from para_backend.apps.accounts.views import (
+    AuthSessionView,
+    CsrfTokenView,
+    CustomLoginView,
+)
+from . import urlpatterns as base_urlpatterns
 from ..views import RobotsBlockView
 
-admin.autodiscover()
-
-# handler403 = "para_backend.apps.error_pages.views.permission_denied"
-# handler404 = "para_backend.apps.error_pages.views.page_not_found"
-# handler500 = "para_backend.apps.error_pages.views.server_error"
-
-urlpatterns += [
-    #     path(
-    #         "attributes/", include("catalog.attributes.urls.admin", namespace="attributes")
-    #     ),
-    #     path("jsi18n/", JavaScriptCatalog.as_view(), name="javascript-catalog"),
-    #     path("ckeditor/", include("ckeditor_uploader.urls")),
-    #     path("", include("django_contrib.recaptcha.urls", namespace="recaptcha")),
-    #     path("robots.txt", RobotsBlockView.as_view(), name="robots"),
-    # Django Admin
-    path("", admin.site.urls),
+# Panel API surface:
+# - Reuses the same rate-limited session login/logout & CSRF/me endpoints.
+# - Hosts complete superuser user management + station access management under `accounts/`.
+# - Django Admin is only mounted when `ENABLE_DJANGO_ADMIN=True` (emergency / dev use)
+#   and `django.contrib.admin` is installed.
+urlpatterns = [
+    *base_urlpatterns,
+    path("auth/csrf/", CsrfTokenView.as_view(), name="panel-auth-csrf"),
+    path("auth/me/", AuthSessionView.as_view(), name="panel-auth-me"),
+    path("auth/login/", CustomLoginView.as_view(), name="panel-login"),
+    path("auth/logout/", LogoutView.as_view(), name="panel-logout"),
+    path("accounts/", include("para_backend.apps.accounts.urls")),
+    path("robots.txt", RobotsBlockView.as_view(), name="robots"),
 ]
+
+if getattr(settings, "ENABLE_DJANGO_ADMIN", False) and apps.is_installed("django.contrib.admin"):
+    from django.contrib import admin
+
+    admin.autodiscover()
+    urlpatterns.append(path("admin/", admin.site.urls))

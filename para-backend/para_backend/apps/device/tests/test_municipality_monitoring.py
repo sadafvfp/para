@@ -289,7 +289,7 @@ def test_service_classifies_config_connection_and_sending_errors(mocker, setting
 
     # Connect timeout (first connection)
     mocker.patch(
-        "para_backend.apps.device.services.requests.post",
+        "para_backend.apps.device.services.requests.Session.post",
         side_effect=requests.exceptions.ConnectTimeout("connect timed out"),
     )
     with pytest.raises(MunicipalityAPIError) as exc_info:
@@ -300,7 +300,7 @@ def test_service_classifies_config_connection_and_sending_errors(mocker, setting
 
     # SSL handshake error (first connection, immediate alert)
     mocker.patch(
-        "para_backend.apps.device.services.requests.post",
+        "para_backend.apps.device.services.requests.Session.post",
         side_effect=requests.exceptions.SSLError("certificate has expired"),
     )
     with pytest.raises(MunicipalityAPIError) as exc_info:
@@ -311,7 +311,7 @@ def test_service_classifies_config_connection_and_sending_errors(mocker, setting
 
     # DNS failure (first connection)
     mocker.patch(
-        "para_backend.apps.device.services.requests.post",
+        "para_backend.apps.device.services.requests.Session.post",
         side_effect=requests.exceptions.ConnectionError(
             "Failed to resolve 'municipality.test' (NameResolutionError)"
         ),
@@ -323,7 +323,7 @@ def test_service_classifies_config_connection_and_sending_errors(mocker, setting
 
     # Connection refused (first connection)
     mocker.patch(
-        "para_backend.apps.device.services.requests.post",
+        "para_backend.apps.device.services.requests.Session.post",
         side_effect=requests.exceptions.ConnectionError("Connection refused"),
     )
     with pytest.raises(MunicipalityAPIError) as exc_info:
@@ -333,7 +333,7 @@ def test_service_classifies_config_connection_and_sending_errors(mocker, setting
 
     # Read timeout (connected, sending/waiting for response)
     mocker.patch(
-        "para_backend.apps.device.services.requests.post",
+        "para_backend.apps.device.services.requests.Session.post",
         side_effect=requests.exceptions.ReadTimeout("read timed out"),
     )
     with pytest.raises(MunicipalityAPIError) as exc_info:
@@ -346,7 +346,7 @@ def test_service_classifies_config_connection_and_sending_errors(mocker, setting
     resp_429.raise_for_status.side_effect = requests.exceptions.HTTPError(
         "429 Too Many Requests", response=resp_429
     )
-    mocker.patch("para_backend.apps.device.services.requests.post", return_value=resp_429)
+    mocker.patch("para_backend.apps.device.services.requests.Session.post", return_value=resp_429)
     with pytest.raises(MunicipalityAPIError) as exc_info:
         MunicipalityForwardingService.forward("SAPA", SAPA_PAYLOAD)
     assert exc_info.value.stage == "send"
@@ -359,7 +359,7 @@ def test_service_classifies_config_connection_and_sending_errors(mocker, setting
     resp_401.raise_for_status.side_effect = requests.exceptions.HTTPError(
         "401 Unauthorized", response=resp_401
     )
-    mocker.patch("para_backend.apps.device.services.requests.post", return_value=resp_401)
+    mocker.patch("para_backend.apps.device.services.requests.Session.post", return_value=resp_401)
     with pytest.raises(MunicipalityClientError) as exc_info:
         MunicipalityForwardingService.forward("SAPA", SAPA_PAYLOAD)
     assert isinstance(exc_info.value, requests.exceptions.HTTPError)
@@ -664,3 +664,36 @@ def test_smtp_failure_never_crashes_alert_manager(mocker, settings):
     assert state.status == MunicipalityAlertState.Status.OPEN
     assert state.email_sent_count == 0
     assert state.last_notified_at is None
+
+
+@pytest.mark.django_db
+def test_alert_manager_proceeds_when_redis_returns_none_and_caches_empty_config(
+    mocker, settings, django_assert_num_queries
+):
+    _configure_municipality_settings(settings)
+
+    # First config lookup with empty DB table populates negative cache; second hits 0 DB queries
+    MunicipalityAlertManager.get_effective_config()
+    with django_assert_num_queries(0):
+        cfg = MunicipalityAlertManager.get_effective_config()
+    assert cfg.email_enabled is True
+
+    # Simulate django-redis IGNORE_EXCEPTIONS=True returning None on cache.add during Redis outage
+    mocker.patch(
+        "para_backend.apps.device.municipality_monitoring.cache.add", return_value=None
+    )
+    failure = MunicipalityFailureInfo(
+        stage="connect",
+        category="connect_timeout",
+        message="timeout while redis down",
+        retryable=True,
+        alert_immediately=False,
+    )
+    MunicipalityAlertManager.record_failure(
+        failure, device_type="SAPA", device_id=136, reading_dt="-"
+    )
+    assert MunicipalityAlertState.objects.filter(
+        fingerprint="connect:connect_timeout",
+        status=MunicipalityAlertState.Status.OPEN,
+    ).exists()
+    assert len(mail.outbox) == 1

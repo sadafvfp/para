@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 # vim: ai ts=4 sts=4 et sw=4
 
+import importlib.util
 import os
 from celery.schedules import crontab
 from django.utils.translation import gettext_lazy as _
@@ -121,13 +122,14 @@ CELERY_BEAT_SCHEDULE = {
 }
 
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_WORKER_HIJACK_ROOT_LOGGER = False
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_TASK_ACKS_LATE = True
 CELERY_TASK_REJECT_ON_WORKER_LOST = True
 CELERY_TASK_SOFT_TIME_LIMIT = int(get_env_var("CELERY_TASK_SOFT_TIME_LIMIT", 120))
 CELERY_TASK_TIME_LIMIT = int(get_env_var("CELERY_TASK_TIME_LIMIT", 180))
 
-CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers.DatabaseScheduler"
+CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 
 # Whether to store the task return values or not.
 CELERY_TASK_IGNORE_RESULT = True
@@ -216,8 +218,9 @@ USE_I18N = False
 # http://www.i18nguy.com/unicode/language-identifiers.html
 LANGUAGE_CODE = get_env_var("LANGUAGE_CODE", "en-us")
 
-LANGUAGE_COOKIE_AGE = get_env_var(
-    "LANGUAGE_COOKIE_AGE"
+_language_cookie_age = get_env_var("LANGUAGE_COOKIE_AGE")
+LANGUAGE_COOKIE_AGE = (
+    int(_language_cookie_age) if _language_cookie_age else None
 )  # None => expires at browser close
 LANGUAGE_COOKIE_DOMAIN = get_env_var("LANGUAGE_COOKIE_DOMAIN")
 LANGUAGE_COOKIE_HTTPONLY = get_env_var("LANGUAGE_COOKIE_HTTPONLY", "False") == "True"
@@ -336,11 +339,13 @@ SECURE_CONTENT_TYPE_NOSNIFF = (
 SECURE_HSTS_INCLUDE_SUBDOMAINS = (
     get_env_var("SECURE_HSTS_INCLUDE_SUBDOMAINS", "False") == "True"
 )
-SECURE_HSTS_SECONDS = get_env_var("SECURE_HSTS_SECONDS", 0)
+SECURE_HSTS_SECONDS = int(get_env_var("SECURE_HSTS_SECONDS", 0))
 SECURE_HSTS_PRELOAD = get_env_var("SECURE_HSTS_PRELOAD", "False") == "True"
 SECURE_SSL_REDIRECT = get_env_var("SECURE_SSL_REDIRECT", "False") == "True"
 SECURE_SSL_HOST = get_env_var("SECURE_SSL_HOST")
-SECURE_REDIRECT_EXEMPT = get_env_var("SECURE_REDIRECT_EXEMPT", "").split(",")
+SECURE_REDIRECT_EXEMPT = [
+    r for r in get_env_var("SECURE_REDIRECT_EXEMPT", "").split(",") if r
+]
 
 USE_X_FORWARDED_HOST = get_env_var("USE_X_FORWARDED_HOST", "False") == "True"
 USE_X_FORWARDED_PORT = get_env_var("USE_X_FORWARDED_PORT", "False") == "True"
@@ -443,11 +448,11 @@ INSTALLED_APPS = (
     # "django.contrib.sites",
     # Include app here if you use custom User
     # External Apps
-    # To configure Celery tasks from admin panel
-    # "django_celery_beat",
     # "django_cleanup",
     # Project Apps
 )
+if importlib.util.find_spec("django_celery_beat") is not None:
+    INSTALLED_APPS += ("django_celery_beat",)
 if DEBUG:  # pragma: no cover
     INSTALLED_APPS += ("django_extensions",)
 
@@ -488,6 +493,11 @@ CSRF_COOKIE_NAME = get_env_var("CSRF_COOKIE_NAME", "csrftoken")
 CSRF_COOKIE_PATH = get_env_var("CSRF_COOKIE_PATH", "/")
 CSRF_COOKIE_SAMESITE = get_env_var("CSRF_COOKIE_SAMESITE", "Strict")
 CSRF_COOKIE_SECURE = get_env_var("CSRF_COOKIE_SECURE", "False") == "True"
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in get_env_var("CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
 CSRF_FAILURE_VIEW = "para_backend.apps.error_pages.views.csrf_failure"
 
 # Controls where Django stores session data.
@@ -576,12 +586,29 @@ OFFLINE_DEVICE_ALERT_ON_RECOVERY = (
 OFFLINE_DEVICE_ALERT_REMINDER_HOURS = int(
     get_env_var("OFFLINE_DEVICE_ALERT_REMINDER_HOURS", 0)
 )
-OFFLINE_DEVICE_NOTIFY_DEVICE_USERS = (
-    get_env_var("OFFLINE_DEVICE_NOTIFY_DEVICE_USERS", "False") == "True"
-)
 OFFLINE_DEVICE_MONITOR_TEST_DEVICES = (
     get_env_var("OFFLINE_DEVICE_MONITOR_TEST_DEVICES", "False") == "True"
 )
 
 # US EPA AQI breakpoint profile: "legacy" (EPA-454/B-18-007, default) or "epa_2024" (EPA-454/B-24-002)
 AQI_STANDARD = get_env_var("AQI_STANDARD", "legacy")
+
+# Default dj-rest-auth configuration (session login, no authtoken table required).
+REST_AUTH = {
+    "SESSION_LOGIN": True,
+    "USE_JWT": False,
+    "TOKEN_MODEL": None,
+}
+
+# Whether 3-minute (granularity=0) latest map data is publicly readable without login.
+# When False (default), 3-minute latest requires authentication + station access,
+# while all other granularities (hourly, 30m, 12h NowCast, 24h, daily, etc.) are public.
+PUBLIC_3M_LATEST_ENABLED = (
+    get_env_var("PUBLIC_3M_LATEST_ENABLED", "False") == "True"
+)
+
+# Mount Django Admin on panel URLs only when explicitly enabled (default: True in DEBUG/TEST, False in prod).
+ENABLE_DJANGO_ADMIN = (
+    get_env_var("ENABLE_DJANGO_ADMIN", "True" if (DEBUG or TEST) else "False")
+    == "True"
+)

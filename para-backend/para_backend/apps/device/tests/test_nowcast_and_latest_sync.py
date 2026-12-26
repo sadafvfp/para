@@ -607,6 +607,7 @@ def test_end_to_end_nowcast_hourly_and_daily_latest_sync_for_air_and_sound():
     )
 
     # 4. Sync Daily Temperature (granularity = 20) for all 4 air devices
+    # Must publish YESTERDAY's completed calendar day (NOT today's in-progress day!)
     temp_count = LatestAggregateSyncService.sync_daily_temperature_latest(
         now=ref_now, lookback_days=7
     )
@@ -617,6 +618,10 @@ def test_end_to_end_nowcast_hourly_and_daily_latest_sync_for_air_and_sound():
         status=DataStatus.PRODUCTION,
         granularity=Granularity.DAILY_TEMPERATURE,
     )
+    expected_completed_cal_day = ref_now.replace(
+        hour=0, minute=0, second=0, microsecond=0
+    ) - timedelta(days=1)
+    assert sapa_temp.created_datetime == expected_completed_cal_day
     assert sapa_temp.data["temperature_min"] == 20.0
     assert sapa_temp.data["temperature_max"] == 24.0
 
@@ -1289,3 +1294,58 @@ def test_offline_station_nowcast_preserved_and_rolling_24h_handles_missing_hours
     assert not AirRolling24h.objects.filter(
         device_type=DeviceType.SAPA, device_id=2051, created_datetime=offline_7h
     ).exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_backfill_air_rolling_range_extends_30h_for_gas_devices():
+    """
+    For SAPA/SATA, a single backfilled hour H affects 8h rolling CO/O3 through H+7h
+    and thus 24h max of 8h rolling CO/O3 in device_air24 through H+30h.
+    """
+    Device.objects.create(
+        device_id=2091,
+        device_type=DeviceType.SAPA,
+        status=DeviceStatus.PRODUCTION,
+        station_name="GasTailSAPA",
+        city="Shiraz",
+        province="Fars",
+    )
+    ref_now = timezone.localtime(timezone.now()).replace(
+        minute=10, second=0, microsecond=0
+    )
+    start_h = ref_now.replace(minute=0) - timedelta(hours=40)
+    # Seed 38 consecutive hours; put a big CO spike at hour 0 (H)
+    rows = [
+        SAPA(
+            created_datetime=start_h + timedelta(hours=h),
+            device_id=2091,
+            pm10=20.0,
+            pm25=10.0,
+            so2=10.0,
+            no2=20.0,
+            co=9000.0 if h == 0 else 1000.0,
+            o3=30.0,
+            temperature=20.0,
+            humidity=40.0,
+            status=DataStatus.PRODUCTION,
+        )
+        for h in range(38)
+    ]
+    SAPA.objects.bulk_create(rows)
+    ContinuousAggregateService.refresh_for_device(
+        "SAPA", start_h, start_h + timedelta(hours=37)
+    )
+
+    # Backfill ONLY the single spiked hour [start_h, start_h]
+    LatestAggregateSyncService.backfill_air_rolling_range(
+        "SAPA", start_h, start_h, now=ref_now
+    )
+
+    # Hour +30h MUST be recomputed and reflect the 8h rolling average that included H=0!
+    row_30 = AirRolling24h.objects.get(
+        device_type=DeviceType.SAPA,
+        device_id=2091,
+        created_datetime=start_h + timedelta(hours=30),
+    )
+    # At h=7, co_8h = (9000 + 7*1000) / 8 = 2000.0, which is still inside w24 at h=30 (h=7..30)!
+    assert row_30.co == pytest.approx(2000.0)

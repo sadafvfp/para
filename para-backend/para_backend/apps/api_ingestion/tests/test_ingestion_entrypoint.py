@@ -285,3 +285,144 @@ def test_municipality_forwarding_only_fires_for_production_data_status(mocker):
     fwd.assert_called_once()
     assert fwd.call_args.args[0] == "SAPA"
     assert fwd.call_args.args[1]["device_id"] == dev.device_id
+
+
+@pytest.mark.django_db
+def test_online_rejects_float_device_id():
+    factory = APIRequestFactory()
+    Device.objects.create(
+        device_id=10,
+        device_type=DeviceType.OSPM,
+        status=DeviceStatus.PRODUCTION,
+        station_name="FloatCheck",
+        city="Tehran",
+        province="Tehran",
+    )
+    req = factory.post(
+        "/aqs/OSPM/",
+        {"device_id": 10.7, "pm10": 15.0, "pm25": 7.0, "temperature": 20.0, "humidity": 40.0},
+        format="json",
+    )
+    resp = OSPMAPIView.as_view()(req)
+    assert resp.status_code == 400
+    assert "device_id" in resp.data
+
+
+@pytest.mark.django_db(transaction=True)
+def test_online_offline_db_error_is_savepoint_isolated_and_history_broker_failure_blocks_municipality(
+    mocker,
+):
+    from django.db import DatabaseError
+
+    factory = APIRequestFactory()
+    dev = Device.objects.create(
+        device_id=614,
+        device_type=DeviceType.SAPA,
+        status=DeviceStatus.PRODUCTION,
+        station_name="SavepointStation",
+        city="Tehran",
+        province="Tehran",
+        forwards_to_municipality=True,
+    )
+    fwd = mocker.patch(
+        "para_backend.apps.api_ingestion.views.base.forward_reading_to_municipality.delay"
+    )
+    hist = mocker.patch(
+        "para_backend.apps.api_ingestion.views.base.history_data_store.delay"
+    )
+    # Force a DB error inside offline tracking on first reading -> savepoint must isolate it
+    mocker.patch(
+        "para_backend.apps.device.offline_monitoring.OfflineDeviceService.get_last_real_seen",
+        side_effect=DatabaseError("transient offline table error"),
+    )
+    payload = {
+        "device_id": 614,
+        "pm10": 20.0,
+        "pm25": 10.0,
+        "so2": 5.0,
+        "no2": 5.0,
+        "o3": 5.0,
+        "co": 5.0,
+        "temperature": 20.0,
+        "humidity": 40.0,
+        "error_code": 0,
+    }
+    resp = SAPAAPIView.as_view()(factory.post("/aqs/SAPA/", payload, format="json"))
+    assert resp.status_code == 200
+    assert LatestData.objects.filter(device=dev).exists()
+    hist.assert_called_once()
+    fwd.assert_called_once()
+
+    # Now if history_data_store.delay fails on another device, municipality MUST NOT forward
+    dev2 = Device.objects.create(
+        device_id=615,
+        device_type=DeviceType.SAPA,
+        status=DeviceStatus.PRODUCTION,
+        station_name="BrokerFailMuniStation",
+        city="Tehran",
+        province="Tehran",
+        forwards_to_municipality=True,
+    )
+    fwd.reset_mock()
+    hist.side_effect = RuntimeError("RabbitMQ down")
+    payload2 = {**payload, "device_id": 615}
+    with pytest.raises(RuntimeError, match="RabbitMQ down"):
+        SAPAAPIView.as_view()(factory.post("/aqs/SAPA/", payload2, format="json"))
+    assert not LatestData.objects.filter(device=dev2).exists()
+    fwd.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_healthy_online_streaming_performs_minimal_db_queries_with_empty_offline_config(
+    mocker, django_assert_num_queries
+):
+    from datetime import timedelta
+    from django.core.cache import cache
+    from django.utils import timezone
+
+    cache.clear()
+    factory = APIRequestFactory()
+    dev = Device.objects.create(
+        device_id=616,
+        device_type=DeviceType.OSPM,
+        status=DeviceStatus.PRODUCTION,
+        station_name="FastPathStation",
+        city="Tehran",
+        province="Tehran",
+    )
+    # Pre-seed an existing recent reading 5 minutes ago and warm the negative config cache
+    LatestData.objects.create(
+        device=dev,
+        status=DataStatus.PRODUCTION,
+        granularity=0,
+        created_datetime=timezone.localtime(timezone.now()) - timedelta(minutes=5),
+        data={"device_id": 616, "pm10": 15.0},
+    )
+    mocker.patch("para_backend.apps.api_ingestion.views.base.history_data_store.delay")
+    from para_backend.apps.device.offline_monitoring import OfflineDeviceService
+
+    OfflineDeviceService.get_effective_config()  # populates negative cache (exists=False)
+
+    # Healthy steady-state insert under @pytest.mark.django_db:
+    # 1 device lookup + outer atomic SAVEPOINT + 1 SELECT FOR UPDATE + 1 UPDATE + RELEASE SAVEPOINT = 5
+    # (in production outside test tx: 3 queries + BEGIN/COMMIT; 0 offline queries, 0 inner savepoints!)
+    req = factory.post(
+        "/aqs/OSPM/",
+        {"device_id": 616, "pm10": 18.0, "pm25": 9.0, "temperature": 21.0, "humidity": 42.0},
+        format="json",
+    )
+    with django_assert_num_queries(5):
+        resp = OSPMAPIView.as_view()(req)
+    assert resp.status_code == 200
+
+
+def test_test_api_returns_404_when_not_debug_or_test():
+    from para_backend.apps.api_ingestion.views import test_api
+
+    factory = APIRequestFactory()
+    with override_settings(DEBUG=False, TEST=False):
+        resp = test_api(factory.get("/aqs/test/"))
+        assert resp.status_code == 404
+    with override_settings(DEBUG=False, TEST=True):
+        resp2 = test_api(factory.get("/aqs/test/", {"ok": "1"}))
+        assert resp2.status_code == 200

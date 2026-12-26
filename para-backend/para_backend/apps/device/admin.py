@@ -14,6 +14,7 @@ from .models import (
     MunicipalityAlertState,
     OfflineAlertConfig,
     OfflineDevice,
+    StationAccessGrant,
     SubDevice,
 )
 from .models.municipality import MUNICIPALITY_ALERT_OPEN_CACHE_KEY
@@ -218,7 +219,6 @@ class OfflineAlertConfigAdmin(admin.ModelAdmin):
         "offline_threshold_minutes",
         "email_notifications_enabled",
         "notify_on_recovery",
-        "notify_device_users",
         "reminder_interval_hours",
         "monitor_test_devices",
         "updated_at",
@@ -226,7 +226,6 @@ class OfflineAlertConfigAdmin(admin.ModelAdmin):
     list_editable = (
         "email_notifications_enabled",
         "notify_on_recovery",
-        "notify_device_users",
     )
 
     def has_add_permission(self, request):
@@ -418,8 +417,50 @@ class MunicipalityAlertStateAdmin(admin.ModelAdmin):
         queryset.update(mute_email=False)
 
 
+class StationAccessGrantAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "user",
+        "group",
+        "scope",
+        "category",
+        "device",
+        "sub_device",
+        "access_level",
+        "expires_at",
+        "granted_by",
+        "created_at",
+    )
+    list_filter = ("scope", "category", "access_level")
+    search_fields = (
+        "user__username",
+        "user__mobile_number",
+        "group__name",
+        "device__station_name",
+        "device__slug",
+        "device__device_id",
+        "sub_device__device_type",
+        "notes",
+    )
+    raw_id_fields = ("user", "device", "sub_device", "granted_by")
+    readonly_fields = ("created_at",)
+
+    def get_queryset(self, request):
+        return (
+            super()
+            .get_queryset(request)
+            .select_related("user", "group", "device", "sub_device__parent", "granted_by")
+        )
+
+    def save_model(self, request, obj, form, change):
+        if not obj.granted_by_id and getattr(request.user, "is_authenticated", False):
+            obj.granted_by = request.user
+        super().save_model(request, obj, form, change)
+
+
 admin.site.register(Device, DeviceModelAdmin)
 admin.site.register(SubDevice, SubDeviceModelAdmin)
+admin.site.register(StationAccessGrant, StationAccessGrantAdmin)
 admin.site.register(OfflineDevice, OfflineDeviceAdmin)
 admin.site.register(OfflineAlertConfig, OfflineAlertConfigAdmin)
 admin.site.register(MunicipalityAlertConfig, MunicipalityAlertConfigAdmin)

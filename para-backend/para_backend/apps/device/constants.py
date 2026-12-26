@@ -6,6 +6,8 @@ from .models import DataStatus, DeviceType
 MAX_ERROR_CODE = 32767  # PostgreSQL SMALLINT upper bound
 MAX_BATCH_RECORDS = int(get_env_var("MAX_BATCH_RECORDS", 500))
 MAX_FUTURE_SKEW = timedelta(minutes=5)
+MAX_BATCH_PAST_AGE_DAYS = int(get_env_var("MAX_BATCH_PAST_AGE_DAYS", 365))
+MAX_BATCH_PAST_AGE = timedelta(days=MAX_BATCH_PAST_AGE_DAYS)
 BULK_INSERT_BATCH_SIZE = 500
 
 BATCH_ACK_TTL_SECONDS = 15 * 60
@@ -52,7 +54,7 @@ SOUND_THRESHOLD = {
 }
 
 KIT_THRESHOLD = {
-    "pressure": (0, 120),
+    "pressure": (30, 110),
     "voc": (0, 21),
     "spl": (20, 145),
 }

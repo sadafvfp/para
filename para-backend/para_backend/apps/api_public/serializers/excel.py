@@ -1,11 +1,22 @@
 from datetime import timedelta
-from rest_framework import serializers
-from django.utils.translation import gettext_lazy as _
-from django.utils.functional import cached_property
-from django.utils import timezone
-from para_backend.apps.custom.serializers.fields import to_persian_string
 
-from .base import AirConcentrationSerializer, AirDataSerializer
+from django.utils import timezone
+from django.utils.functional import cached_property
+from django.utils.translation import gettext_lazy as _
+from rest_framework import serializers
+
+from para_backend.apps.custom.serializers.fields import to_persian_string
+from .base import (
+    AirConcentrationSerializer,
+    AirDataSerializer,
+    KitDataSerializer,
+    MultiGasDataSerializer,
+    OSPLC1DataSerializer,
+    SoundDataSerializer,
+    StackDataSerializer,
+    WaterDataSerializer,
+    WeatherDataSerializer,
+)
 
 
 class _PersianBucketMixin(serializers.Serializer):
@@ -27,11 +38,39 @@ class _PersianBucketMixin(serializers.Serializer):
 class PublicAirConcentrationExcelSerializer(
     _PersianBucketMixin, AirConcentrationSerializer
 ):
-    """Excel serializer with concentrations only (used for 3-minute & 1-hour exports)."""
+    """Excel serializer with concentrations only (used for Air 3-minute & 1-hour exports)."""
 
 
 class PublicAirExcelSerializer(_PersianBucketMixin, AirDataSerializer):
     """Excel serializer with concentrations + EPA AQI (Daily, NowCast 12h, Rolling 24h)."""
+
+
+class PublicSoundExcelSerializer(_PersianBucketMixin, SoundDataSerializer):
+    """Excel serializer for OSPL sound exports (3m, 30m, 1h, daytime, nighttime, daily)."""
+
+
+class PublicOSPLC1ExcelSerializer(_PersianBucketMixin, OSPLC1DataSerializer):
+    """Excel serializer for OSPLC1 exports."""
+
+
+class PublicStackExcelSerializer(_PersianBucketMixin, StackDataSerializer):
+    """Excel serializer for OPSGA stack exports."""
+
+
+class PublicWeatherExcelSerializer(_PersianBucketMixin, WeatherDataSerializer):
+    """Excel serializer for SATA2 weather exports."""
+
+
+class PublicWaterExcelSerializer(_PersianBucketMixin, WaterDataSerializer):
+    """Excel serializer for PHmeter water exports."""
+
+
+class PublicKitExcelSerializer(_PersianBucketMixin, KitDataSerializer):
+    """Excel serializer for KIT sub-device exports."""
+
+
+class PublicMultiGasExcelSerializer(_PersianBucketMixin, MultiGasDataSerializer):
+    """Excel serializer for MULTI_GAS sub-device exports."""
 
 
 # Backward-compatible alias

@@ -78,7 +78,9 @@ services:
     image: *image
     container_name: worker-ingestion-api
     <<: *host-db
-    command: celery -A para_backend worker -Q ingestion_ext_api --pool=gevent --concurrency=20 --loglevel=info
+    # Use threads (not gevent): requests & psycopg2 both release the GIL cleanly
+    # during I/O without blocking an event loop or requiring psycogreen.
+    command: celery -A para_backend worker -Q ingestion_ext_api --pool=threads --concurrency=20 --loglevel=info
     environment:
       - DJANGO_SETTINGS_MODULE=para_backend.settings.worker
       - PARA_BACKEND_LOG_DIR=/app/logs

@@ -2,6 +2,8 @@ from datetime import timedelta
 import hashlib
 import json
 import logging
+import math
+import threading
 import time
 import uuid
 
@@ -9,9 +11,11 @@ from django.conf import settings
 from django.core.cache import cache
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import IntegrityError, connection, transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 import requests
+from requests.adapters import HTTPAdapter
 from rest_framework.exceptions import ValidationError
 
 from .calibration import apply_device_calibration
@@ -27,7 +31,6 @@ from .constants import (
 from .exceptions import (
     ContinuousAggregateRefreshBusy,
     DataDropped,
-    MunicipalityAPIError,
     MunicipalityConfigError,
 )
 from .formatters import MunicipalityFormatter
@@ -51,12 +54,16 @@ from .utils import (
     THREE_MINUTE_INTERVAL,
     apply_device_resolution,
     apply_resolution,
+    build_bucket_windows,
     check_threshold,
+    ensure_aware_datetime,
     match_time_format,
     normalize_three_minute_datetime,
 )
 
 logger = logging.getLogger(__name__)
+_municipality_http_local = threading.local()
+_BUCKET_WINDOW_QUERY_CHUNK = 50
 
 
 def _split_latest_owner(device_info):
@@ -130,43 +137,72 @@ class InfoService:
 
 class LatestDataService:
     @staticmethod
-    @transaction.atomic
-    def try_accept_and_store(device_info, status, payload, min_gap):
-        """
-        Rate-limit gate and latest-reading updater for online ingestion.
-        Returns (accepted, prev_created_datetime, prev_data).
-        """
+    def _try_accept_and_store_in_tx(device_info, status, payload, min_gap):
         device, sub_device = _split_latest_owner(device_info)
         data = payload.copy()
         new_datetime = data.pop("created_datetime")
         cutoff = new_datetime - min_gap
 
-        lookup = {
-            "device": device,
-            "sub_device": sub_device,
-            "status": status,
-            "granularity": Granularity.THREE_MINUTE,
-        }
-        try:
-            row, created = LatestData.objects.select_for_update().get_or_create(
-                **lookup,
-                defaults={"created_datetime": new_datetime, "data": data},
-            )
-        except IntegrityError:
-            # Concurrent first-reading race: the winner inserted the row; lock and re-check.
-            row = LatestData.objects.select_for_update().get(**lookup)
-            created = False
+        # Match the exact partial unique constraints on device_latestdata so
+        # reassigning a SubDevice to another parent updates device_id cleanly.
+        if sub_device is not None:
+            lookup = {
+                "sub_device": sub_device,
+                "status": status,
+                "granularity": Granularity.THREE_MINUTE,
+            }
+        else:
+            lookup = {
+                "device": device,
+                "sub_device__isnull": True,
+                "status": status,
+                "granularity": Granularity.THREE_MINUTE,
+            }
 
-        if created:
-            return True, None, None
+        row = LatestData.objects.select_for_update().filter(**lookup).first()
+        if row is None:
+            try:
+                with transaction.atomic():
+                    LatestData.objects.create(
+                        device=device,
+                        sub_device=sub_device,
+                        status=status,
+                        granularity=Granularity.THREE_MINUTE,
+                        created_datetime=new_datetime,
+                        data=data,
+                    )
+                return True, None, None
+            except IntegrityError:
+                # Concurrent first-reading race: the winner inserted the row; lock and re-check.
+                row = LatestData.objects.select_for_update().get(**lookup)
 
         if row.created_datetime is not None and row.created_datetime > cutoff:
             return False, None, None
 
         prev_datetime, prev_data = row.created_datetime, row.data
         row.created_datetime, row.data = new_datetime, data
-        row.save(update_fields=["created_datetime", "data"])
+        update_fields = ["created_datetime", "data"]
+        if row.device_id != device.pk:
+            row.device = device
+            update_fields.append("device")
+        row.save(update_fields=update_fields)
         return True, prev_datetime, prev_data
+
+    @staticmethod
+    def try_accept_and_store(device_info, status, payload, min_gap):
+        """
+        Rate-limit gate and latest-reading updater for online ingestion.
+        Returns (accepted, prev_created_datetime, prev_data).
+        Avoids creating redundant nested savepoints when already inside an atomic block.
+        """
+        if connection.in_atomic_block:
+            return LatestDataService._try_accept_and_store_in_tx(
+                device_info, status, payload, min_gap
+            )
+        with transaction.atomic():
+            return LatestDataService._try_accept_and_store_in_tx(
+                device_info, status, payload, min_gap
+            )
 
     @staticmethod
     def upsert_latest_if_newer(device_info, spec: DeviceSpec, records_by_status: dict):
@@ -300,6 +336,18 @@ class LatestDataService:
 
 class MunicipalityForwardingService:
     @staticmethod
+    def _get_session() -> requests.Session:
+        """Return a thread-local pooled HTTP Session for Keep-Alive connection reuse."""
+        session = getattr(_municipality_http_local, "session", None)
+        if session is None:
+            session = requests.Session()
+            adapter = HTTPAdapter(pool_connections=4, pool_maxsize=8)
+            session.mount("http://", adapter)
+            session.mount("https://", adapter)
+            _municipality_http_local.session = session
+        return session
+
+    @staticmethod
     def _build_url(device_type):
         base_url = getattr(settings, "SHRZ_MUNICIPALITY_API_BASE_URL", "")
         if base_url:
@@ -347,10 +395,11 @@ class MunicipalityForwardingService:
         timeout = settings.SHRZ_MUNICIPALITY_API_TIMEOUT
         verify_ssl = getattr(settings, "SHRZ_MUNICIPALITY_VERIFY_SSL", True)
 
+        session = MunicipalityForwardingService._get_session()
         started = time.monotonic()
         try:
             if method == "GET":
-                response = requests.get(
+                response = session.get(
                     url,
                     params=body,
                     timeout=timeout,
@@ -358,7 +407,7 @@ class MunicipalityForwardingService:
                     verify=verify_ssl,
                 )
             else:
-                response = requests.post(
+                response = session.post(
                     url,
                     json=body,
                     timeout=timeout,
@@ -468,20 +517,26 @@ class ContinuousAggregateService:
 
         lock_key = cls._lock_key(spec.code)
         token = uuid.uuid4().hex
-        acquired = True
+        acquired = None
         try:
             acquired = cache.add(lock_key, token, timeout=CAGG_LOCK_TTL_SECONDS)
         except Exception:
+            acquired = None
+
+        # Under django-redis with IGNORE_EXCEPTIONS=True, cache.add returns None
+        # (not False) when Redis is unreachable; proceed without lock in that case.
+        if acquired is None:
             logger.warning(
                 "Cache unavailable acquiring CAGG lock for %s; proceeding without lock.",
                 spec.code,
             )
-
-        if not acquired:
+        elif acquired is False:
             raise ContinuousAggregateRefreshBusy(
                 f"CAGG refresh already in progress for {spec.code}"
             )
 
+        start = ensure_aware_datetime(start)
+        end = ensure_aware_datetime(end)
         try:
             if connection.in_atomic_block:
                 raise RuntimeError(
@@ -499,11 +554,12 @@ class ContinuousAggregateService:
                         [view_name, start - bucket_width, effective_end + bucket_width],
                     )
         finally:
-            try:
-                if cache.get(lock_key) == token:
-                    cache.delete(lock_key)
-            except Exception:
-                logger.warning("Failed to release CAGG lock for %s", spec.code)
+            if acquired is True:
+                try:
+                    if cache.get(lock_key) == token:
+                        cache.delete(lock_key)
+                except Exception:
+                    logger.warning("Failed to release CAGG lock for %s", spec.code)
 
 
 class HistoryDataService:
@@ -575,8 +631,10 @@ class HistoryDataService:
             and field in prev_data
             and isinstance(new_data[field], (int, float))
             and not isinstance(new_data[field], bool)
+            and math.isfinite(new_data[field])
             and isinstance(prev_data[field], (int, float))
             and not isinstance(prev_data[field], bool)
+            and math.isfinite(prev_data[field])
         ]
         if not numeric_fields:
             return []
@@ -636,34 +694,53 @@ class HistoryDataService:
         return f"cagg_win:{device_code}:{owner_key}"
 
     @staticmethod
-    def _resolve_batch_record_status(device_info, bucket_name, error_code):
+    def _resolve_batch_record_status(
+        device_info,
+        bucket_name,
+        error_code,
+        *,
+        spec: DeviceSpec | None = None,
+        item: dict | None = None,
+    ):
         if device_info.status == DeviceStatus.TEST:
             return DataStatus.TEST
         if bucket_name == "data_s":
             return DataStatus.SUSPICIOUS
         if has_sensor_error(error_code):
             return DataStatus.SUSPICIOUS
+        if spec is not None and item is not None and spec.thresholds:
+            for key, valid_range in spec.thresholds.items():
+                value = item.get(key)
+                if value is not None and not check_threshold(value, valid_range):
+                    return DataStatus.SUSPICIOUS
         return DataStatus.PRODUCTION
 
     @classmethod
     def _find_existing_buckets(cls, spec: DeviceSpec, identity, timestamps):
         """
         Return the set of 3-minute floored timestamps that already exist in the DB
-        within [min(timestamps), max(timestamps) + 3m) so batch backfills do not create
-        duplicate readings in the same 3-minute bucket as unfloored online rows.
+        across tight contiguous windows covering ``timestamps`` so batch backfills
+        never create duplicate readings in the same 3-minute bucket as unfloored
+        online rows and sparse batches never scan intervening months of history.
         """
-        if not timestamps:
-            return set()
-        window_start = min(timestamps)
-        window_end = max(timestamps) + THREE_MINUTE_INTERVAL
-        existing_dts = (
-            spec.model.objects.filter(
-                **identity,
-                created_datetime__gte=window_start,
-                created_datetime__lt=window_end,
-            ).values_list("created_datetime", flat=True)
+        windows = build_bucket_windows(
+            timestamps, bucket_width=THREE_MINUTE_INTERVAL
         )
-        return {normalize_three_minute_datetime(dt) for dt in existing_dts}
+        if not windows:
+            return set()
+
+        existing_buckets = set()
+        for offset in range(0, len(windows), _BUCKET_WINDOW_QUERY_CHUNK):
+            chunk = windows[offset : offset + _BUCKET_WINDOW_QUERY_CHUNK]
+            window_q = Q()
+            for w_start, w_end in chunk:
+                window_q |= Q(created_datetime__gte=w_start, created_datetime__lt=w_end)
+            existing_dts = spec.model.objects.filter(
+                window_q, **identity
+            ).values_list("created_datetime", flat=True)
+            for dt in existing_dts:
+                existing_buckets.add(normalize_three_minute_datetime(dt))
+        return existing_buckets
 
     @classmethod
     def process_batch(cls, spec: DeviceSpec, device_info, validated_payload):
@@ -707,7 +784,11 @@ class HistoryDataService:
                     else dict(raw_item)
                 )
                 row_status = cls._resolve_batch_record_status(
-                    device_info, bucket_name, item.get("error_code")
+                    device_info,
+                    bucket_name,
+                    item.get("error_code"),
+                    spec=spec,
+                    item=item,
                 )
                 item = apply_device_resolution(spec, item)
                 prepared_records.append((row_status, item))
@@ -716,8 +797,11 @@ class HistoryDataService:
         latest_by_status = {}
         production_timestamps = []
 
+        # Resolve offline config outside the transaction so a transient config lookup
+        # error can never poison the batch persistence atomic block.
+        offline_cfg = OfflineDeviceService.get_effective_config()
+
         with transaction.atomic():
-            offline_cfg = OfflineDeviceService.get_effective_config()
             prev_real_seen_at = OfflineDeviceService.get_last_real_seen(
                 device_info,
                 monitor_test_devices=offline_cfg.monitor_test_devices,
@@ -845,10 +929,14 @@ class HistoryDataService:
             batch_max_dt = max(production_timestamps)
 
             existing_min = (
-                parse_datetime(state["min_ts"]) if state.get("min_ts") else None
+                ensure_aware_datetime(parse_datetime(state["min_ts"]))
+                if state.get("min_ts")
+                else None
             )
             existing_max = (
-                parse_datetime(state["max_ts"]) if state.get("max_ts") else None
+                ensure_aware_datetime(parse_datetime(state["max_ts"]))
+                if state.get("max_ts")
+                else None
             )
 
             new_min = min(existing_min, batch_min_dt) if existing_min else batch_min_dt
@@ -872,20 +960,37 @@ class HistoryDataService:
         if not (state.get("min_ts") and state.get("max_ts")):
             return
 
-        min_dt = parse_datetime(state["min_ts"])
+        min_dt = ensure_aware_datetime(parse_datetime(state["min_ts"]))
         if min_dt is None or (now - min_dt) < CAGG_MIN_AGE:
             return
 
         if batch_id == total_batch:
             try:
+                refresh_continuous_aggregates.delay(
+                    spec.code, state["min_ts"], state["max_ts"]
+                )
+            except Exception:
+                # Batch is already durably committed in PostgreSQL; never turn a
+                # transient broker hiccup into HTTP 500 or discard win_key.
+                logger.exception(
+                    "Failed to enqueue CAGG refresh for %s (%s); keeping pending window.",
+                    spec.code,
+                    owner_key,
+                )
+                return
+            try:
                 cache.delete(win_key)
             except Exception:
                 pass
-            refresh_continuous_aggregates.delay(
-                spec.code, state["min_ts"], state["max_ts"]
-            )
         else:
-            flush_pending_cagg_refresh.apply_async(
-                args=[spec.code, owner_key, state["version"]],
-                countdown=CAGG_FALLBACK_COUNTDOWN,
-            )
+            try:
+                flush_pending_cagg_refresh.apply_async(
+                    args=[spec.code, owner_key, state["version"]],
+                    countdown=CAGG_FALLBACK_COUNTDOWN,
+                )
+            except Exception:
+                logger.exception(
+                    "Failed to schedule fallback CAGG flush for %s (%s).",
+                    spec.code,
+                    owner_key,
+                )

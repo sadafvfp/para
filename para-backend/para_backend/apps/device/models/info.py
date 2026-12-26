@@ -227,13 +227,6 @@ class OfflineAlertConfig(models.Model):
             "Send one recovery email when an offline device comes back online."
         ),
     )
-    notify_device_users = models.BooleanField(
-        _("Notify Assigned Device Users"),
-        default=False,
-        help_text=_(
-            "Also email users assigned to the offline device/sub-device (if they have an email)."
-        ),
-    )
     recipients = models.TextField(
         _("Alert Email Recipients"),
         blank=True,
@@ -272,17 +265,9 @@ class OfflineAlertConfig(models.Model):
         )
 
     def get_recipient_list(self) -> list[str]:
-        if not self.recipients:
-            return []
-        raw = self.recipients.replace("\n", ",").replace(";", ",")
-        seen = set()
-        result = []
-        for item in raw.split(","):
-            email = item.strip()
-            if email and email not in seen:
-                seen.add(email)
-                result.append(email)
-        return result
+        from ..utils import parse_email_list
+
+        return parse_email_list(self.recipients)
 
     def save(self, *args, **kwargs):
         self.singleton_key = 1
@@ -291,6 +276,14 @@ class OfflineAlertConfig(models.Model):
             cache.delete(OFFLINE_ALERT_CONFIG_CACHE_KEY)
         except Exception:
             pass
+
+    def delete(self, *args, **kwargs):
+        result = super().delete(*args, **kwargs)
+        try:
+            cache.delete(OFFLINE_ALERT_CONFIG_CACHE_KEY)
+        except Exception:
+            pass
+        return result
 
 
 class OfflineDevice(models.Model):

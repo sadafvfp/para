@@ -7,6 +7,7 @@ from rest_framework import serializers
 
 from ..device.constants import (
     LEGACY_PARENT_DEVICE_TYPE_MAP,
+    MAX_BATCH_PAST_AGE,
     MAX_BATCH_RECORDS,
     MAX_FUTURE_SKEW,
 )
@@ -53,9 +54,9 @@ def normalize_wire_mapping(raw_mapping, spec: DeviceSpec):
                 payload[canonical] = val
 
     if spec.is_sub_device:
-        if "parent_device_id" in payload and "device_id" not in payload:
+        if "parent_device_id" in payload and payload.get("device_id") in (None, ""):
             payload["device_id"] = payload["parent_device_id"]
-        if "parent_device_type" in payload and "device" not in payload:
+        if "parent_device_type" in payload and payload.get("device") in (None, ""):
             payload["device"] = payload["parent_device_type"]
         if "device" in payload:
             payload["device"] = normalize_parent_device_type(payload["device"])
@@ -64,10 +65,10 @@ def normalize_wire_mapping(raw_mapping, spec: DeviceSpec):
 
 
 class StrictIntegerField(serializers.IntegerField):
-    """IntegerField that rejects booleans."""
+    """IntegerField that rejects booleans and floating-point values."""
 
     def to_internal_value(self, data):
-        if isinstance(data, bool):
+        if isinstance(data, (bool, float)):
             self.fail("invalid")
         return super().to_internal_value(data)
 
@@ -147,6 +148,10 @@ def build_batch_item_serializer(device_code: str):
         now = timezone.localtime(timezone.now())
         if normalized > now + MAX_FUTURE_SKEW:
             raise serializers.ValidationError("Timestamp cannot be in the future.")
+        if normalized < now - MAX_BATCH_PAST_AGE:
+            raise serializers.ValidationError(
+                f"Timestamp is too old (older than {MAX_BATCH_PAST_AGE.days} days)."
+            )
         return normalized
 
     attrs["to_internal_value"] = to_internal_value

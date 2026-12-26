@@ -14,6 +14,7 @@ from para_backend.apps.aqi.nowcast import (
 from .models import DataStatus, DeviceStatus, DeviceType, Granularity
 from .registry import DeviceSpec, get_device_spec
 from .services import LatestDataService
+from .utils import ensure_aware_datetime
 
 logger = logging.getLogger(__name__)
 
@@ -259,17 +260,17 @@ def _resolve_air_hour_range(
     latest_closed = default_nowcast_anchor_hour(now)
     if start_hour is not None or end_hour is not None:
         resolved_end = (
-            timezone.localtime(end_hour).replace(minute=0, second=0, microsecond=0)
+            ensure_aware_datetime(end_hour).replace(minute=0, second=0, microsecond=0)
             if end_hour is not None
             else latest_closed
         )
         resolved_start = (
-            timezone.localtime(start_hour).replace(minute=0, second=0, microsecond=0)
+            ensure_aware_datetime(start_hour).replace(minute=0, second=0, microsecond=0)
             if start_hour is not None
             else resolved_end
         )
     elif anchor_hour is not None:
-        anchored = timezone.localtime(anchor_hour).replace(
+        anchored = ensure_aware_datetime(anchor_hour).replace(
             minute=0, second=0, microsecond=0
         )
         resolved_start = anchored
@@ -302,7 +303,7 @@ def _format_aggregate_payload(spec: DeviceSpec, device_id: int, values: dict) ->
 
 def default_nowcast_anchor_hour(now: datetime | None = None) -> datetime:
     """Return the most recently completed hourly bucket start in Asia/Tehran."""
-    local_now = timezone.localtime(now or timezone.now())
+    local_now = ensure_aware_datetime(now) if now is not None else timezone.localtime(timezone.now())
     return local_now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=1)
 
 
@@ -474,7 +475,6 @@ class LatestAggregateSyncService:
                 if cfg is None:
                     continue
                 hourly_view, include_gases, window_lookback = cfg
-                spec = get_device_spec(code)
                 input_start = range_start - timedelta(hours=window_lookback)
 
                 cols = (
@@ -635,33 +635,50 @@ class LatestAggregateSyncService:
     ) -> dict:
         """
         Recompute and upsert every ``device_air12`` and ``device_air24`` hour affected
-        by a historical batch covering ``[start, end]`` (extended by +23h for rolling
-        tail effects, capped at the most recently completed hour).
+        by a historical batch covering ``[start, end]``, capped at the most recently
+        completed hour:
+        - ``device_air12`` (NowCast): tail extends +23h (max 24h SO2 window).
+        - ``device_air24`` (Rolling 24h): tail extends +30h for gas devices
+          (24h window over 8h rolling CO/O3 = 7 + 23h) and +23h for particle devices.
         """
         spec = get_device_spec(device_code)
         if spec.code not in AIR_AGGREGATE_DEVICE_TYPES:
             return {"air12": 0, "air24": 0}
 
-        ref_now = timezone.localtime(now or timezone.now())
-        latest_closed = default_nowcast_anchor_hour(ref_now)
-        start_hour = timezone.localtime(start).replace(minute=0, second=0, microsecond=0)
-        end_hour = min(
-            timezone.localtime(end).replace(minute=0, second=0, microsecond=0)
-            + timedelta(hours=23),
-            latest_closed,
+        ref_now = (
+            ensure_aware_datetime(now)
+            if now is not None
+            else timezone.localtime(timezone.now())
         )
-        if start_hour > end_hour:
+        latest_closed = default_nowcast_anchor_hour(ref_now)
+        start_hour = ensure_aware_datetime(start).replace(
+            minute=0, second=0, microsecond=0
+        )
+        base_end_hour = ensure_aware_datetime(end).replace(
+            minute=0, second=0, microsecond=0
+        )
+        include_gases = _ROLLING_24H_SYNC_CONFIG[spec.code][1]
+        air12_end_hour = min(base_end_hour + timedelta(hours=23), latest_closed)
+        air24_tail_hours = 30 if include_gases else 23
+        air24_end_hour = min(
+            base_end_hour + timedelta(hours=air24_tail_hours), latest_closed
+        )
+        if start_hour > air24_end_hour:
             return {"air12": 0, "air24": 0}
 
-        air12 = cls.sync_air_nowcast(
-            start_hour=start_hour,
-            end_hour=end_hour,
-            device_types=(spec.code,),
-            now=ref_now,
+        air12 = (
+            cls.sync_air_nowcast(
+                start_hour=start_hour,
+                end_hour=air12_end_hour,
+                device_types=(spec.code,),
+                now=ref_now,
+            )
+            if start_hour <= air12_end_hour
+            else 0
         )
         air24 = cls.sync_air_rolling_24h(
             start_hour=start_hour,
-            end_hour=end_hour,
+            end_hour=air24_end_hour,
             device_types=(spec.code,),
             now=ref_now,
         )
@@ -897,9 +914,8 @@ class LatestAggregateSyncService:
         now: datetime | None = None,
     ) -> int:
         ref_now = timezone.localtime(now or timezone.now())
-        cutoff = (ref_now - timedelta(days=lookback_days)).replace(
-            hour=0, minute=0, second=0, microsecond=0
-        )
+        open_day = ref_now.replace(hour=0, minute=0, second=0, microsecond=0)
+        cutoff = open_day - timedelta(days=lookback_days)
         target_types = (
             tuple(device_types)
             if device_types is not None
@@ -928,6 +944,7 @@ class LatestAggregateSyncService:
                      AND d.device_type = %s
                      AND d.status = %s
                     WHERE t.day >= %s
+                      AND t.day < %s
                       AND (
                           t.temperature_min IS NOT NULL
                           OR t.temperature_max IS NOT NULL
@@ -935,7 +952,7 @@ class LatestAggregateSyncService:
                       )
                     ORDER BY t.device_id, t.day DESC;
                     """,
-                    [code, int(DeviceStatus.PRODUCTION), cutoff],
+                    [code, int(DeviceStatus.PRODUCTION), cutoff, open_day],
                 )
                 for row in cursor.fetchall():
                     device_pk, device_id, created_dt = row[0], row[1], row[2]
@@ -1329,33 +1346,14 @@ class LatestAggregateSyncService:
                     so2,
                     no2,
                     o3,
-                    CASE
-                        WHEN count(co) OVER (
-                            PARTITION BY device_id
-                            ORDER BY hour
-                            RANGE BETWEEN INTERVAL '7 hours' PRECEDING AND CURRENT ROW
-                        ) >= 6
-                        THEN avg(co) OVER (
-                            PARTITION BY device_id
-                            ORDER BY hour
-                            RANGE BETWEEN INTERVAL '7 hours' PRECEDING AND CURRENT ROW
-                        )
-                        ELSE NULL
-                    END AS co_8h,
-                    CASE
-                        WHEN count(o3) OVER (
-                            PARTITION BY device_id
-                            ORDER BY hour
-                            RANGE BETWEEN INTERVAL '7 hours' PRECEDING AND CURRENT ROW
-                        ) >= 6
-                        THEN avg(o3) OVER (
-                            PARTITION BY device_id
-                            ORDER BY hour
-                            RANGE BETWEEN INTERVAL '7 hours' PRECEDING AND CURRENT ROW
-                        )
-                        ELSE NULL
-                    END AS o3_8h
+                    CASE WHEN count(co) OVER w8 >= 6 THEN avg(co) OVER w8 ELSE NULL END AS co_8h,
+                    CASE WHEN count(o3) OVER w8 >= 6 THEN avg(o3) OVER w8 ELSE NULL END AS o3_8h
                 FROM recent_hourly
+                WINDOW w8 AS (
+                    PARTITION BY device_id
+                    ORDER BY hour
+                    RANGE BETWEEN INTERVAL '7 hours' PRECEDING AND CURRENT ROW
+                )
             ),
             daily AS (
                 SELECT

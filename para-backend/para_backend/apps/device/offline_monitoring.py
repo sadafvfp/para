@@ -27,7 +27,7 @@ from typing import Any, Iterable
 from django.conf import settings
 from django.core.cache import cache
 from django.core.mail import send_mail
-from django.db import IntegrityError, close_old_connections, connection, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models import Max, Q, QuerySet
 from django.utils import timezone
 
@@ -45,12 +45,18 @@ from .models import (
 )
 from .models.info import OFFLINE_ALERT_CONFIG_CACHE_KEY
 from .registry import DEVICE_REGISTRY, get_device_spec
+from .utils import (
+    format_duration as _format_duration,
+    parse_email_list,
+    refresh_db_connections as _refresh_db_connections,
+)
 
 logger = logging.getLogger(__name__)
 
 _CONFIG_CACHE_TTL_SECONDS = 30
 _OPEN_OWNER_CACHE_TTL_SECONDS = 6 * 60 * 60
 _RECOVERY_NOTIFICATION_LOOKBACK = timedelta(hours=24)
+MONITORING_GROUP_NAME = "monitoring"
 
 
 @dataclass(frozen=True)
@@ -58,7 +64,6 @@ class EffectiveOfflineConfig:
     threshold_minutes: int
     email_enabled: bool
     notify_on_recovery: bool
-    notify_device_users: bool
     reminder_interval_hours: int
     monitor_test_devices: bool
     recipients: tuple[str, ...]
@@ -67,30 +72,6 @@ class EffectiveOfflineConfig:
     @property
     def threshold(self) -> timedelta:
         return timedelta(minutes=self.threshold_minutes)
-
-
-def _refresh_db_connections() -> None:
-    if not connection.in_atomic_block:
-        close_old_connections()
-
-
-def _format_duration(delta: timedelta | None) -> str:
-    if delta is None:
-        return "-"
-    total_seconds = max(int(delta.total_seconds()), 0)
-    days, rem = divmod(total_seconds, 86400)
-    hours, rem = divmod(rem, 3600)
-    minutes, seconds = divmod(rem, 60)
-    parts = []
-    if days:
-        parts.append(f"{days}d")
-    if hours:
-        parts.append(f"{hours}h")
-    if minutes:
-        parts.append(f"{minutes}m")
-    if not parts or (days == 0 and hours == 0 and seconds):
-        parts.append(f"{seconds}s")
-    return " ".join(parts)
 
 
 def _split_owner_ids(device_info: Device | SubDevice) -> tuple[int | None, int | None]:
@@ -147,6 +128,15 @@ def _is_event_owner_deactivated(event: OfflineDevice) -> bool:
     return True
 
 
+def _is_event_owner_monitored(
+    event: OfflineDevice, *, monitor_test_devices: bool
+) -> bool:
+    owner = event.owner
+    if owner is None:
+        return False
+    return _is_owner_monitored(owner, monitor_test_devices=monitor_test_devices)
+
+
 class OfflineDeviceService:
     """Central service for offline detection, notification, history, and panel queries."""
 
@@ -157,21 +147,15 @@ class OfflineDeviceService:
     @staticmethod
     def _default_recipients_from_settings() -> tuple[str, ...]:
         configured = getattr(settings, "OFFLINE_DEVICE_ALERT_RECIPIENTS", None)
-        if configured:
-            if isinstance(configured, str):
-                items = [e.strip() for e in configured.split(",") if e.strip()]
-            else:
-                items = [str(e).strip() for e in configured if str(e).strip()]
-            if items:
-                return tuple(dict.fromkeys(items))
+        items = parse_email_list(configured)
+        if items:
+            return tuple(items)
 
         admins = getattr(settings, "ADMINS", ()) or ()
-        admin_emails = [
-            email.strip()
-            for _, email in admins
-            if isinstance(email, str) and email.strip()
-        ]
-        return tuple(dict.fromkeys(admin_emails))
+        admin_emails = parse_email_list(
+            email for _, email in admins if isinstance(email, str)
+        )
+        return tuple(admin_emails)
 
     @classmethod
     def get_effective_config(cls) -> EffectiveOfflineConfig:
@@ -187,9 +171,6 @@ class OfflineDeviceService:
         env_reminder = max(
             int(getattr(settings, "OFFLINE_DEVICE_ALERT_REMINDER_HOURS", 0) or 0), 0
         )
-        env_notify_users = bool(
-            getattr(settings, "OFFLINE_DEVICE_NOTIFY_DEVICE_USERS", False)
-        )
         env_monitor_test = bool(
             getattr(settings, "OFFLINE_DEVICE_MONITOR_TEST_DEVICES", False)
         )
@@ -202,50 +183,70 @@ class OfflineDeviceService:
             cached = None
 
         if isinstance(cached, dict):
-            threshold_minutes = max(
-                int(cached.get("offline_threshold_minutes", env_threshold)), 1
-            )
-            db_email_enabled = bool(cached.get("email_notifications_enabled", True))
-            db_recovery = bool(cached.get("notify_on_recovery", True))
-            db_notify_users = bool(cached.get("notify_device_users", env_notify_users))
-            db_reminder = max(int(cached.get("reminder_interval_hours", env_reminder)), 0)
-            db_monitor_test = bool(cached.get("monitor_test_devices", env_monitor_test))
-            db_recipients = tuple(cached.get("recipients") or ())
+            if cached.get("exists", True) is False:
+                threshold_minutes = env_threshold
+                db_email_enabled = True
+                db_recovery = True
+                db_reminder = env_reminder
+                db_monitor_test = env_monitor_test
+                db_recipients = ()
+            else:
+                threshold_minutes = max(
+                    int(cached.get("offline_threshold_minutes", env_threshold)), 1
+                )
+                db_email_enabled = bool(cached.get("email_notifications_enabled", True))
+                db_recovery = bool(cached.get("notify_on_recovery", True))
+                db_reminder = max(
+                    int(cached.get("reminder_interval_hours", env_reminder)), 0
+                )
+                db_monitor_test = bool(
+                    cached.get("monitor_test_devices", env_monitor_test)
+                )
+                db_recipients = tuple(cached.get("recipients") or ())
         else:
             threshold_minutes = env_threshold
             db_email_enabled = True
             db_recovery = True
-            db_notify_users = env_notify_users
             db_reminder = env_reminder
             db_monitor_test = env_monitor_test
             db_recipients = ()
             try:
                 _refresh_db_connections()
-                cfg = OfflineAlertConfig.objects.filter(singleton_key=1).first()
+                if connection.in_atomic_block:
+                    with transaction.atomic():
+                        cfg = OfflineAlertConfig.objects.filter(
+                            singleton_key=1
+                        ).first()
+                else:
+                    cfg = OfflineAlertConfig.objects.filter(singleton_key=1).first()
                 if cfg is not None:
                     threshold_minutes = max(int(cfg.offline_threshold_minutes), 1)
                     db_email_enabled = cfg.email_notifications_enabled
                     db_recovery = cfg.notify_on_recovery
-                    db_notify_users = cfg.notify_device_users
                     db_reminder = max(int(cfg.reminder_interval_hours), 0)
                     db_monitor_test = cfg.monitor_test_devices
                     db_recipients = tuple(cfg.get_recipient_list())
-                    try:
-                        cache.set(
-                            OFFLINE_ALERT_CONFIG_CACHE_KEY,
-                            {
-                                "offline_threshold_minutes": threshold_minutes,
-                                "email_notifications_enabled": db_email_enabled,
-                                "notify_on_recovery": db_recovery,
-                                "notify_device_users": db_notify_users,
-                                "reminder_interval_hours": db_reminder,
-                                "monitor_test_devices": db_monitor_test,
-                                "recipients": list(db_recipients),
-                            },
-                            timeout=_CONFIG_CACHE_TTL_SECONDS,
-                        )
-                    except Exception:
-                        pass
+                    cache_payload = {
+                        "exists": True,
+                        "offline_threshold_minutes": threshold_minutes,
+                        "email_notifications_enabled": db_email_enabled,
+                        "notify_on_recovery": db_recovery,
+                        "reminder_interval_hours": db_reminder,
+                        "monitor_test_devices": db_monitor_test,
+                        "recipients": list(db_recipients),
+                    }
+                else:
+                    # Cache negative result so healthy online ingestion performs 0 DB
+                    # queries even before an operator creates OfflineAlertConfig in Admin.
+                    cache_payload = {"exists": False}
+                try:
+                    cache.set(
+                        OFFLINE_ALERT_CONFIG_CACHE_KEY,
+                        cache_payload,
+                        timeout=_CONFIG_CACHE_TTL_SECONDS,
+                    )
+                except Exception:
+                    pass
             except Exception:
                 pass
 
@@ -255,14 +256,13 @@ class OfflineDeviceService:
             disabled_reason = "disabled_by_env"
         elif not db_email_enabled:
             disabled_reason = "disabled_in_admin_config"
-        elif not recipients and not db_notify_users:
+        elif not recipients:
             disabled_reason = "no_recipients_configured"
 
         return EffectiveOfflineConfig(
             threshold_minutes=threshold_minutes,
             email_enabled=env_email_enabled and db_email_enabled,
             notify_on_recovery=env_recovery and db_recovery,
-            notify_device_users=db_notify_users,
             reminder_interval_hours=db_reminder,
             monitor_test_devices=db_monitor_test,
             recipients=recipients,
@@ -343,6 +343,33 @@ class OfflineDeviceService:
         return qs.aggregate(latest=Max("created_datetime"))["latest"]
 
     @classmethod
+    def should_check_during_online_insert(
+        cls,
+        device_info: Device | SubDevice,
+        *,
+        prev_status_dt: datetime | None,
+        new_dt: datetime,
+    ) -> tuple[bool, EffectiveOfflineConfig]:
+        """
+        Zero-DB-query fast-path gate (uses cached config + Redis open-owner marker).
+        Returns ``(needs_check, config)``.
+        """
+        config = cls.get_effective_config()
+        if not _is_owner_monitored(
+            device_info, monitor_test_devices=config.monitor_test_devices
+        ):
+            return False, config
+
+        gap_exceeds_threshold = (
+            prev_status_dt is not None and (new_dt - prev_status_dt) > config.threshold
+        )
+        marked_open = cls.is_owner_marked_offline(device_info)
+
+        if prev_status_dt is not None and not gap_exceeds_threshold and not marked_open:
+            return False, config
+        return True, config
+
+    @classmethod
     def compute_prev_real_seen_during_online_insert(
         cls,
         device_info: Device | SubDevice,
@@ -350,6 +377,7 @@ class OfflineDeviceService:
         current_status: int,
         prev_status_dt: datetime | None,
         new_dt: datetime,
+        config: EffectiveOfflineConfig | None = None,
     ) -> tuple[bool, datetime | None]:
         """
         Fast-path check executed inside ``BaseInsertDataAPIView._insert`` BEFORE
@@ -358,19 +386,14 @@ class OfflineDeviceService:
         Returns ``(needs_offline_check, prev_real_seen_at)``.
         During normal 3-minute healthy streaming this performs ZERO extra DB queries.
         """
-        config = cls.get_effective_config()
-        if not _is_owner_monitored(
-            device_info, monitor_test_devices=config.monitor_test_devices
-        ):
-            return False, None
-
-        gap_exceeds_threshold = (
-            prev_status_dt is not None and (new_dt - prev_status_dt) > config.threshold
-        )
-        marked_open = cls.is_owner_marked_offline(device_info)
-
-        if prev_status_dt is not None and not gap_exceeds_threshold and not marked_open:
-            return False, None
+        if config is None:
+            needs_check, config = cls.should_check_during_online_insert(
+                device_info,
+                prev_status_dt=prev_status_dt,
+                new_dt=new_dt,
+            )
+            if not needs_check:
+                return False, None
 
         other_max = cls.get_last_real_seen(
             device_info,
@@ -629,8 +652,17 @@ class OfflineDeviceService:
                     for ts in sorted_ts
                     if open_event.start_date is None or ts > open_event.start_date
                 ]
+                # If earlier batches already advanced LatestData past open_event.start_date,
+                # this final batch completes a multi-batch buffered recovery rather than
+                # marking a real gap starting at open_event.start_date.
+                has_earlier_backfill = (
+                    prev_real_seen_at is not None
+                    and open_event.start_date is not None
+                    and prev_real_seen_at > open_event.start_date
+                )
                 if (
-                    after_start
+                    not has_earlier_backfill
+                    and after_start
                     and open_event.start_date is not None
                     and (after_start[0] - open_event.start_date) > config.threshold
                 ):
@@ -768,6 +800,21 @@ class OfflineDeviceService:
             monitor_test_devices=config.monitor_test_devices
         )
 
+        # Preload all open events in a single query to avoid N+1 lookups during scan.
+        open_events = list(
+            OfflineDevice.objects.select_related(
+                "device", "sub_device__parent"
+            ).filter(end_date__isnull=True)
+        )
+        open_events_by_owner: dict[tuple[int | None, int | None], OfflineDevice] = {
+            (
+                (None, ev.sub_device_id)
+                if ev.sub_device_id
+                else (ev.device_id, None)
+            ): ev
+            for ev in open_events
+        }
+
         opened = 0
         still_offline = 0
         closed = 0
@@ -776,14 +823,21 @@ class OfflineDeviceService:
         recovery_notified = 0
 
         # 1. Detect & open / remind offline owners
-        for (device_id, sub_device_id), last_seen in latest_map.items():
+        for owner_key, last_seen in latest_map.items():
             if last_seen < cutoff:
-                event, created = cls._open_event_for_owner(
-                    device_id=device_id,
-                    sub_device_id=sub_device_id,
-                    start_date=last_seen,
-                    detected_via=OfflineDevice.DetectionSource.PERIODIC_SCAN,
-                )
+                device_id, sub_device_id = owner_key
+                existing = open_events_by_owner.get(owner_key)
+                if existing is not None:
+                    cls.mark_owner_offline(device_id, sub_device_id)
+                    event, created = existing, False
+                else:
+                    event, created = cls._open_event_for_owner(
+                        device_id=device_id,
+                        sub_device_id=sub_device_id,
+                        start_date=last_seen,
+                        detected_via=OfflineDevice.DetectionSource.PERIODIC_SCAN,
+                    )
+                    open_events_by_owner[owner_key] = event
                 if created:
                     opened += 1
                 else:
@@ -801,24 +855,25 @@ class OfflineDeviceService:
                     ):
                         notified += 1
 
-        # 2. Check all currently open OfflineDevice records for recovery / deactivation
-        open_events = list(
-            OfflineDevice.objects.select_related(
-                "device", "sub_device__parent"
-            ).filter(end_date__isnull=True)
-        )
+        # 2. Check previously open OfflineDevice records for recovery / unmonitored status
         for event in open_events:
             owner_key = (
                 (None, event.sub_device_id)
                 if event.sub_device_id
                 else (event.device_id, None)
             )
-            if _is_event_owner_deactivated(event):
+            if not _is_event_owner_monitored(
+                event, monitor_test_devices=config.monitor_test_devices
+            ):
                 event.end_date = (
                     max(now, event.start_date) if event.start_date else now
                 )
                 event.recovery_notified = True
-                note = "Auto-closed: device deactivated."
+                note = (
+                    "Auto-closed: device deactivated."
+                    if _is_event_owner_deactivated(event)
+                    else "Auto-closed: device switched to unmonitored status."
+                )
                 event.notes = f"{event.notes}\n{note}".strip() if event.notes else note
                 event.save(
                     update_fields=[
@@ -1048,28 +1103,28 @@ class OfflineDeviceService:
         *,
         config: EffectiveOfflineConfig,
     ) -> list[str]:
+        """
+        Resolve outage alert recipients strictly for internal monitoring staff
+        (configured ops recipients + active members of the ``monitoring`` group),
+        never historical-data station customers.
+        """
+        from django.contrib.auth import get_user_model
+
         emails: list[str] = list(config.recipients)
-        if config.notify_device_users:
-            owner_emails: list[str] = []
-            if event.sub_device_id and event.sub_device is not None:
-                owner_emails.extend(
-                    event.sub_device.user.exclude(email="").values_list(
-                        "email", flat=True
-                    )
-                )
-                owner_emails.extend(
-                    event.sub_device.parent.user.exclude(email="").values_list(
-                        "email", flat=True
-                    )
-                )
-            elif event.device_id and event.device is not None:
-                owner_emails.extend(
-                    event.device.user.exclude(email="").values_list("email", flat=True)
-                )
-            for addr in owner_emails:
-                cleaned = addr.strip()
-                if cleaned and cleaned not in emails:
-                    emails.append(cleaned)
+        UserModel = get_user_model()
+        monitoring_emails = (
+            UserModel.objects.filter(
+                is_active=True,
+                groups__name__iexact=MONITORING_GROUP_NAME,
+            )
+            .exclude(email="")
+            .values_list("email", flat=True)
+            .distinct()
+        )
+        for addr in monitoring_emails:
+            cleaned = addr.strip()
+            if cleaned and cleaned not in emails:
+                emails.append(cleaned)
         return emails
 
     @classmethod
@@ -1244,18 +1299,29 @@ class OfflineDeviceService:
     # ------------------------------------------------------------------
 
     @staticmethod
-    def _filter_queryset_for_user(
-        qs: QuerySet[OfflineDevice], user: Any
-    ) -> QuerySet[OfflineDevice]:
-        if user is None or getattr(user, "is_superuser", False) or getattr(
-            user, "is_staff", False
+    def _is_monitoring_member(user: Any) -> bool:
+        if user is None:
+            return True
+        if not getattr(user, "is_authenticated", False) or not getattr(
+            user, "is_active", False
         ):
+            return False
+        if getattr(user, "is_superuser", False) or getattr(user, "is_staff", False):
+            return True
+        return user.groups.filter(name__iexact=MONITORING_GROUP_NAME).exists()
+
+    @classmethod
+    def _filter_queryset_for_user(
+        cls, qs: QuerySet[OfflineDevice], user: Any
+    ) -> QuerySet[OfflineDevice]:
+        """
+        Offline alerts/banners are visible only to internal monitoring team
+        members (superuser, staff, or ``monitoring`` group), never to external
+        historical-data users.
+        """
+        if cls._is_monitoring_member(user):
             return qs
-        return qs.filter(
-            Q(device__user=user)
-            | Q(sub_device__user=user)
-            | Q(sub_device__parent__user=user)
-        ).distinct()
+        return qs.none()
 
     @classmethod
     def list_offline_events(

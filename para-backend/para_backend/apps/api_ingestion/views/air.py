@@ -1,3 +1,5 @@
+from django.conf import settings
+from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
@@ -47,4 +49,6 @@ class SATA2BatchAPIView(BaseBatchIngestionAPIView):
 
 @api_view(["GET", "POST"])
 def test_api(request):
+    if not (settings.DEBUG or settings.TEST):
+        return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
     return Response({"query params": request.GET, "body": request.data})

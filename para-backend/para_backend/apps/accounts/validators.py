@@ -12,10 +12,11 @@ class UserUniqueFieldValidator(object):
     message = _("This field must be unique.")
     code = "unique"
 
-    def __init__(self, field_name, message=None, code=None):
+    def __init__(self, field_name, message=None, code=None, case_insensitive=False):
         self.field_name = field_name
         self.message = message or self.message
         self.code = code or self.code
+        self.case_insensitive = case_insensitive
         self._user = None
 
     @property
@@ -27,7 +28,10 @@ class UserUniqueFieldValidator(object):
         self._user = value
 
     def __call__(self, value):
-        qs = User.objects.filter(**{self.field_name: value})
+        lookup = (
+            f"{self.field_name}__iexact" if self.case_insensitive else self.field_name
+        )
+        qs = User.objects.filter(**{lookup: value})
         if self.user is not None:
             qs = qs.exclude(pk=self.user.pk)
 
@@ -38,6 +42,7 @@ class UserUniqueFieldValidator(object):
         result = (
             isinstance(other, UserUniqueFieldValidator)
             and self.field_name == other.field_name
+            and self.case_insensitive == other.case_insensitive
         )
         result = result and self.message == other.message and self.code == other.code
         return result
@@ -54,12 +59,14 @@ class UniqueUserEmailValidator(UserUniqueFieldValidator):
     def __init__(self, message=None, code=None):
         message = message or self.message
         code = code or self.code
-        super(UniqueUserEmailValidator, self).__init__("email", message, code)
+        super(UniqueUserEmailValidator, self).__init__(
+            "email", message, code, case_insensitive=True
+        )
 
 
 class UniqueUsernameValidator(UserUniqueFieldValidator):
     """
-    Validator that corresponds to `unique=True` on a username field.
+    Validator that corresponds to `unique=True` on a user username field.
     """
 
     message = _("The username is already taken.")
@@ -68,7 +75,9 @@ class UniqueUsernameValidator(UserUniqueFieldValidator):
     def __init__(self, message=None, code=None):
         message = message or self.message
         code = code or self.code
-        super(UniqueUsernameValidator, self).__init__("username", message, code)
+        super(UniqueUsernameValidator, self).__init__(
+            "username", message, code, case_insensitive=True
+        )
 
 
 class UniqueUserMobileNumberValidator(UserUniqueFieldValidator):
@@ -96,8 +105,8 @@ class UserUniqueSerializerFieldValidator(UniqueValidator):
 
     message = _("User already exists.")
 
-    def __init__(self, message=None):
+    def __init__(self, message=None, lookup="exact"):
         self.message = message or self.message
         super(UserUniqueSerializerFieldValidator, self).__init__(
-            User.objects.all(), self.message
+            User.objects.all(), self.message, lookup=lookup
         )

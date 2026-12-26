@@ -61,17 +61,9 @@ class MunicipalityAlertConfig(models.Model):
         return f"Municipality Alert Emails ({state})"
 
     def get_recipient_list(self) -> list[str]:
-        if not self.recipients:
-            return []
-        raw = self.recipients.replace("\n", ",").replace(";", ",")
-        seen = set()
-        result = []
-        for item in raw.split(","):
-            email = item.strip()
-            if email and email not in seen:
-                seen.add(email)
-                result.append(email)
-        return result
+        from ..utils import parse_email_list
+
+        return parse_email_list(self.recipients)
 
     def save(self, *args, **kwargs):
         self.singleton_key = 1
@@ -80,6 +72,14 @@ class MunicipalityAlertConfig(models.Model):
             cache.delete(MUNICIPALITY_ALERT_CONFIG_CACHE_KEY)
         except Exception:
             pass
+
+    def delete(self, *args, **kwargs):
+        result = super().delete(*args, **kwargs)
+        try:
+            cache.delete(MUNICIPALITY_ALERT_CONFIG_CACHE_KEY)
+        except Exception:
+            pass
+        return result
 
 
 class MunicipalityAlertState(models.Model):

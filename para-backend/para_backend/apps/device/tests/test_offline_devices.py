@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django.conf import settings as django_settings
+from django.contrib.auth.models import Group
 from django.core import mail
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
@@ -26,7 +27,11 @@ from para_backend.apps.device.models import (
     SubDevice,
     SubDeviceType,
 )
-from para_backend.apps.device.offline_monitoring import OfflineDeviceService
+from para_backend.apps.device.access_control import StationAccessService
+from para_backend.apps.device.offline_monitoring import (
+    MONITORING_GROUP_NAME,
+    OfflineDeviceService,
+)
 from para_backend.apps.device.tasks import detect_offline_devices, history_data_store
 
 
@@ -45,7 +50,6 @@ def _configure_offline_settings(settings):
     settings.OFFLINE_DEVICE_ALERT_RECIPIENTS = ["ops@example.com"]
     settings.OFFLINE_DEVICE_ALERT_ON_RECOVERY = True
     settings.OFFLINE_DEVICE_ALERT_REMINDER_HOURS = 0
-    settings.OFFLINE_DEVICE_NOTIFY_DEVICE_USERS = False
     settings.OFFLINE_DEVICE_MONITOR_TEST_DEVICES = False
 
 
@@ -556,19 +560,25 @@ def test_reconcile_from_raw_history_ignores_interpolated_rows(settings):
 
 
 @pytest.mark.django_db
-def test_panel_notifications_live_sync_user_scope_and_acknowledge(settings):
+def test_panel_notifications_live_sync_monitoring_group_scope_and_acknowledge(settings):
     _configure_offline_settings(settings)
     now = timezone.now().replace(microsecond=0)
 
     admin_user = User.objects.create_user(
         username="admin_op", email="admin@example.com", password="pw", is_staff=True
     )
-    normal_user = User.objects.create_user(
-        username="station_owner", email="owner@example.com", password="pw"
+    monitoring_group = Group.objects.create(name=MONITORING_GROUP_NAME)
+    monitoring_user = User.objects.create_user(
+        username="monitoring_op", email="monitor@example.com", password="pw"
+    )
+    monitoring_user.groups.add(monitoring_group)
+
+    customer_user = User.objects.create_user(
+        username="station_customer", email="customer@example.com", password="pw"
     )
 
     dev_owned = _make_device(4001)
-    dev_owned.user.add(normal_user)
+    StationAccessService.grant_device(dev_owned, user=customer_user)
     dev_other = _make_device(4002)
 
     LatestData.objects.create(
@@ -596,15 +606,21 @@ def test_panel_notifications_live_sync_user_scope_and_acknowledge(settings):
     assert len(admin_payload["items"]) == 2
     assert len(mail.outbox) == 0  # sync_live in panel read does not trigger emails
 
-    # Regular user only sees their own assigned device
-    user_payload = OfflineDeviceService.get_panel_notifications(
-        user=normal_user, sync_live=False
+    # Internal monitoring group member sees all active offline banner notifications
+    monitor_payload = OfflineDeviceService.get_panel_notifications(
+        user=monitoring_user, sync_live=False
     )
-    assert user_payload["active_offline_count"] == 1
-    assert user_payload["items"][0]["device_id"] == 4001
+    assert monitor_payload["active_offline_count"] == 2
+
+    # External historical-data customer sees NO offline notifications even for granted stations
+    customer_payload = OfflineDeviceService.get_panel_notifications(
+        user=customer_user, sync_live=False
+    )
+    assert customer_payload["active_offline_count"] == 0
+    assert customer_payload["items"] == []
 
     # Acknowledge one notification -> unacknowledged drops while active stays 2
-    ev_id = user_payload["items"][0]["id"]
+    ev_id = monitor_payload["items"][0]["id"]
     OfflineDeviceService.acknowledge(
         ev_id, user=admin_user, notes="Power maintenance scheduled"
     )
@@ -619,15 +635,21 @@ def test_panel_notifications_live_sync_user_scope_and_acknowledge(settings):
 
 
 @pytest.mark.django_db
-def test_offline_alert_config_toggle_device_users_and_reminders(settings):
+def test_offline_alert_config_toggle_monitoring_group_and_reminders(settings):
     _configure_offline_settings(settings)
     now = timezone.now().replace(microsecond=0)
 
-    owner_user = User.objects.create_user(
-        username="dev_owner", email="devowner@example.com", password="pw"
+    customer_user = User.objects.create_user(
+        username="dev_customer", email="customer@example.com", password="pw"
     )
+    monitoring_group = Group.objects.create(name=MONITORING_GROUP_NAME)
+    monitoring_user = User.objects.create_user(
+        username="monitor_member", email="monitor@example.com", password="pw"
+    )
+    monitoring_user.groups.add(monitoring_group)
+
     dev = _make_device(5001)
-    dev.user.add(owner_user)
+    StationAccessService.grant_device(dev, user=customer_user)
     LatestData.objects.create(
         device=dev,
         status=DataStatus.PRODUCTION,
@@ -641,7 +663,6 @@ def test_offline_alert_config_toggle_device_users_and_reminders(settings):
         offline_threshold_minutes=60,
         email_notifications_enabled=False,
         notify_on_recovery=True,
-        notify_device_users=True,
         reminder_interval_hours=24,
     )
     OfflineDeviceService.scan_latest_data(now=now, send_notifications=True)
@@ -649,14 +670,15 @@ def test_offline_alert_config_toggle_device_users_and_reminders(settings):
     ev = OfflineDevice.objects.get(device=dev, end_date__isnull=True)
     assert ev.notified_admin is False
 
-    # Re-enable in Admin -> next scan sends to ops + assigned device user
+    # Re-enable in Admin -> next scan sends ONLY to ops + monitoring group (NEVER station customers)
     cfg.email_notifications_enabled = True
     cfg.save()
     OfflineDeviceService.scan_latest_data(
         now=now + timedelta(minutes=5), send_notifications=True
     )
     assert len(mail.outbox) == 1
-    assert set(mail.outbox[0].to) == {"ops@example.com", "devowner@example.com"}
+    assert set(mail.outbox[0].to) == {"ops@example.com", "monitor@example.com"}
+    assert "customer@example.com" not in mail.outbox[0].to
 
     # 10 hours later -> still no reminder
     OfflineDeviceService.scan_latest_data(
@@ -689,3 +711,111 @@ def test_celery_task_schedule_and_management_command(settings):
     assert "opened" in result
 
     call_command("check_offline_devices", "--no-notify", "--reconcile-days", "1")
+
+
+@pytest.mark.django_db
+def test_scan_auto_closes_open_event_when_device_switched_to_test(settings):
+    _configure_offline_settings(settings)
+    now = timezone.now().replace(microsecond=0)
+    dev = _make_device(6001)
+    LatestData.objects.create(
+        device=dev,
+        status=DataStatus.PRODUCTION,
+        granularity=Granularity.THREE_MINUTE,
+        created_datetime=now - timedelta(hours=2),
+        data={"pm10": 12.0},
+    )
+    OfflineDeviceService.scan_latest_data(now=now, send_notifications=True)
+    ev = OfflineDevice.objects.get(device=dev, end_date__isnull=True)
+    assert len(mail.outbox) == 1
+
+    # Switch device to TEST while monitor_test_devices=False -> scan must auto-close it
+    dev.status = DeviceStatus.TEST
+    dev.save(update_fields=["status"])
+    summary = OfflineDeviceService.scan_latest_data(
+        now=now + timedelta(minutes=10), send_notifications=True
+    )
+    assert summary["deactivated_closed"] == 1
+    ev.refresh_from_db()
+    assert ev.end_date is not None
+    assert "unmonitored" in ev.notes.lower()
+    assert len(mail.outbox) == 1  # no recovery spam
+
+
+@pytest.mark.django_db
+def test_multi_batch_buffered_recovery_closes_open_outage_at_now(mocker, settings):
+    _configure_offline_settings(settings)
+    mocker.patch("para_backend.apps.device.tasks.refresh_continuous_aggregates.delay")
+    client = APIClient()
+    dev = _make_device(6002, device_type=DeviceType.OSPM)
+
+    now = timezone.localtime(timezone.now()).replace(second=0, microsecond=0)
+    floored_now = now.replace(minute=(now.minute // 3) * 3)
+    outage_start = floored_now - timedelta(hours=4)
+
+    # Open outage at outage_start
+    LatestData.objects.create(
+        device=dev,
+        status=DataStatus.PRODUCTION,
+        granularity=Granularity.THREE_MINUTE,
+        created_datetime=outage_start,
+        data={"device_id": 6002, "pm10": 15.0},
+    )
+    open_ev = OfflineDevice.objects.create(
+        device=dev,
+        start_date=outage_start,
+        end_date=None,
+    )
+
+    # Batch 1 backfills [outage_start + 3m .. outage_start + 2h] (still older than 1h from now)
+    batch1_ts = [outage_start + timedelta(minutes=3 * i) for i in range(1, 41)]
+    resp1 = client.post(
+        "/aqs/OSPM/batch/",
+        {
+            "device_id": 6002,
+            "total_batch": 2,
+            "batch_id": 1,
+            "data_h": [
+                {
+                    "created_datetime": ts.isoformat(),
+                    "pm10": 18.0,
+                    "pm25": 9.0,
+                    "temperature": 20.0,
+                    "humidity": 40.0,
+                }
+                for ts in batch1_ts
+            ],
+        },
+        format="json",
+    )
+    assert resp1.status_code == 200, resp1.data
+    open_ev.refresh_from_db()
+    assert open_ev.end_date is None  # not fresh yet
+
+    # Batch 2 backfills [outage_start + 2h3m .. floored_now] (fresh!)
+    batch2_ts = [outage_start + timedelta(minutes=3 * i) for i in range(41, 81)]
+    resp2 = client.post(
+        "/aqs/OSPM/batch/",
+        {
+            "device_id": 6002,
+            "total_batch": 2,
+            "batch_id": 2,
+            "data_h": [
+                {
+                    "created_datetime": ts.isoformat(),
+                    "pm10": 19.0,
+                    "pm25": 9.5,
+                    "temperature": 20.0,
+                    "humidity": 40.0,
+                }
+                for ts in batch2_ts
+            ],
+        },
+        format="json",
+    )
+    assert resp2.status_code == 200, resp2.data
+    open_ev.refresh_from_db()
+    assert open_ev.end_date is not None
+    # Must close at connectivity recovery (~now) with backfill note, NOT at start of batch 2!
+    assert open_ev.end_date >= batch2_ts[-1]
+    assert "buffered batch backfilled" in open_ev.notes.lower()

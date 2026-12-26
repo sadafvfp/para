@@ -1,3 +1,6 @@
+from para_backend.apps.accounts.models import AuditLog
+
+
 class AuditMixin:
 
     def perform_create(self, serializer):
@@ -12,10 +15,12 @@ class AuditMixin:
         self.audit("DELETE", instance)
         instance.delete()
 
-    def audit(self, action, obj):
+    def audit(self, action, obj, changes=None):
+        actor = getattr(self.request, "user", None)
         AuditLog.objects.create(
-            user=self.request.user,
+            user=actor if getattr(actor, "is_authenticated", False) else None,
             action=action,
             model_name=obj._meta.label,
             object_id=str(obj.pk),
+            changes=changes,
         )

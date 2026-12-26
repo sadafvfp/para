@@ -34,6 +34,7 @@ TEMPLATES[0]["OPTIONS"] = {
 
 MIDDLEWARE = (
     "django.middleware.security.SecurityMiddleware",
+    "corsheaders.middleware.CorsMiddleware",
     "para_backend.middleware.DisablePatchMiddleware",
     # Adds a few conveniences for perfectionists (i.e. URL rewriting)
     "django.middleware.common.CommonMiddleware",
@@ -73,7 +74,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "DEFAULT_FILTER_BACKENDS": [],
     "DEFAULT_PAGINATION_CLASS": "para_backend.apps.custom.pagination.LargeResultsSetPagination",
-    "PAGE_SIZE": get_drf_env_var("PAGE_SIZE", 24),
+    "PAGE_SIZE": int(get_drf_env_var("PAGE_SIZE", 24)),
     "SEARCH_PARAM": get_drf_env_var("SEARCH_PARAM", "search"),
     "ORDERING_PARAM": get_drf_env_var("ORDERING_PARAM", "ordering"),
     "DEFAULT_VERSIONING_CLASS": "rest_framework.versioning.AcceptHeaderVersioning",
@@ -108,21 +109,22 @@ REST_AUTH = {
     "USE_JWT": False,
     "TOKEN_MODEL": None,  # don't create or return auth tokens
 }
-# Django cors headers settings
-# CORS_ORIGIN_ALLOW_ALL = get_env_var("CORS_ORIGIN_ALLOW_ALL", "False") == "True"
-
-# # cors domains
-# CORS_ORIGIN_WHITELIST = [
-#     i for i in get_env_var("CORS_ORIGIN_WHITELIST", "").split(",") if i
-# ]
-
-# CORS_ORIGIN_REGEX_WHITELIST = [
-#     i for i in get_env_var("CORS_ORIGIN_REGEX_WHITELIST", "").split(",") if i
-# ]
-
-# CORS_ALLOW_METHODS = [i for i in get_env_var("CORS_ALLOW_METHODS", "").split(",") if i]
-
-# CORS_ALLOW_CREDENTIALS = get_env_var("CORS_ALLOW_CREDENTIALS", "True") == "True"
+# Django CORS headers settings (supports main domain + subdomain frontends)
+CORS_ALLOW_ALL_ORIGINS = get_env_var("CORS_ORIGIN_ALLOW_ALL", "False") == "True"
+CORS_ALLOWED_ORIGINS = [
+    i.strip() for i in get_env_var("CORS_ORIGIN_WHITELIST", "").split(",") if i.strip()
+]
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    i.strip()
+    for i in get_env_var("CORS_ORIGIN_REGEX_WHITELIST", "").split(",")
+    if i.strip()
+]
+_cors_allow_methods = [
+    i.strip() for i in get_env_var("CORS_ALLOW_METHODS", "").split(",") if i.strip()
+]
+if _cors_allow_methods:
+    CORS_ALLOW_METHODS = _cors_allow_methods
+CORS_ALLOW_CREDENTIALS = get_env_var("CORS_ALLOW_CREDENTIALS", "True") == "True"
 
 
 def get_jwt_env_var(key, default=None):

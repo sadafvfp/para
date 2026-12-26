@@ -19,12 +19,13 @@ services:
       PARA_BACKEND_LOG_DIR: /app/logs
       PARA_BACKEND_LOG_SERVICE: api_ingestion
       PARA_BACKEND_DEBUG: "False"
-      PARA_BACKEND_DEFAULT_DATABASE_HOST: db
-      PARA_BACKEND_DEFAULT_DATABASE_PORT: "5432"
-      PARA_BACKEND_DEFAULT_DATABASE_NAME: ${POSTGRES_DB:-para}
-      PARA_BACKEND_DEFAULT_DATABASE_USER: ${POSTGRES_USER:-para_user}
-      PARA_BACKEND_DEFAULT_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      PARA_BACKEND_DEFAULT_DB_HOST: db
+      PARA_BACKEND_DEFAULT_DB_PORT: "5432"
+      PARA_BACKEND_DEFAULT_DB_NAME: ${POSTGRES_DB:-para}
+      PARA_BACKEND_DEFAULT_DB_USER: ${POSTGRES_USER:-para_user}
+      PARA_BACKEND_DEFAULT_DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       PARA_BACKEND_CELERY_BROKER_URL: amqp://${RABBITMQ_DEFAULT_USER:-guest}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS is required}@rabbitmq:5672//
+      PARA_BACKEND_REDIS_URL: redis://redis:6379/0
       PARA_BACKEND_SESSION_REDIS_URL: redis://redis:6379/1
       PARA_BACKEND_ALLOWED_HOSTS: ${PARA_BACKEND_ALLOWED_HOSTS:?PARA_BACKEND_ALLOWED_HOSTS is required}
     volumes:
@@ -47,7 +48,7 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile.prod
-    command: celery -A para_backend worker --loglevel=info -Q default -c ${CELERY_WORKER_CONCURRENCY:-4}
+    command: celery -A para_backend worker --loglevel=info -Q default,ingestion_db,ingestion_cagg,ingestion_ext_api -c ${CELERY_WORKER_CONCURRENCY:-4}
     env_file:
       - .env
     environment:
@@ -55,12 +56,13 @@ services:
       PARA_BACKEND_LOG_DIR: /app/logs
       PARA_BACKEND_LOG_SERVICE: worker_default
       PARA_BACKEND_DEBUG: "False"
-      PARA_BACKEND_DEFAULT_DATABASE_HOST: db
-      PARA_BACKEND_DEFAULT_DATABASE_PORT: "5432"
-      PARA_BACKEND_DEFAULT_DATABASE_NAME: ${POSTGRES_DB:-para}
-      PARA_BACKEND_DEFAULT_DATABASE_USER: ${POSTGRES_USER:-para_user}
-      PARA_BACKEND_DEFAULT_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      PARA_BACKEND_DEFAULT_DB_HOST: db
+      PARA_BACKEND_DEFAULT_DB_PORT: "5432"
+      PARA_BACKEND_DEFAULT_DB_NAME: ${POSTGRES_DB:-para}
+      PARA_BACKEND_DEFAULT_DB_USER: ${POSTGRES_USER:-para_user}
+      PARA_BACKEND_DEFAULT_DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       PARA_BACKEND_CELERY_BROKER_URL: amqp://${RABBITMQ_DEFAULT_USER:-guest}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS is required}@rabbitmq:5672//
+      PARA_BACKEND_REDIS_URL: redis://redis:6379/0
       PARA_BACKEND_SESSION_REDIS_URL: redis://redis:6379/1
     volumes:
       - ./logs:/app/logs
@@ -68,6 +70,8 @@ services:
       db:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     restart: unless-stopped
     init: true

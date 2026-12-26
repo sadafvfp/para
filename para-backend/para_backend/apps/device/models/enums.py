@@ -75,3 +75,34 @@ CATEGORY_BY_SUB_TYPE = {
 assert set(CATEGORY_BY_SUB_TYPE) == set(
     SubDeviceType
 ), "Every SubDeviceType needs a category"
+
+
+# Explicit 2-character username prefixes per DeviceType (never blindly slice,
+# because multiple types share initial letters, e.g. SAPA/SATA/SATA2, OSPM/OSPL/OSPLC1).
+STATION_TYPE_USERNAME_PREFIX = {
+    DeviceType.SAPA: "SA",
+    DeviceType.OSPM: "OS",
+    DeviceType.SATA: "ST",
+    DeviceType.ESPS: "ES",
+    DeviceType.OSPL: "OL",
+    DeviceType.OSPLC1: "OC",
+    DeviceType.OPSGA: "OP",
+    DeviceType.SATA2: "S2",
+    DeviceType.PHMETER: "PH",
+}
+assert set(STATION_TYPE_USERNAME_PREFIX) == set(
+    DeviceType
+), "Every DeviceType needs an explicit username prefix"
+
+
+class AccessScope(models.TextChoices):
+    ALL = "all", _("All Stations")
+    CATEGORY = "category", _("Category")
+    DEVICE = "device", _("Specific Station")
+    SUB_DEVICE = "sub_device", _("Specific Sub-Device")
+
+
+class HistoricalAccessLevel(models.TextChoices):
+    HISTORY_READ = "history_read", _("View Historical Data")
+    HISTORY_EXPORT = "history_export", _("Export Historical Data")
+    TEST_DATA_READ = "test_data_read", _("View Test & Suspicious Data")

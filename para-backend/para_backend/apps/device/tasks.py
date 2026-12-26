@@ -36,6 +36,7 @@ from .services import (
     HistoryDataService,
     MunicipalityForwardingService,
 )
+from .utils import ensure_aware_datetime
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +50,84 @@ def _refresh_db_connections():
     """Clean stale DB connections in long-lived workers without breaking open transactions."""
     if not connection.in_atomic_block:
         close_old_connections()
+
+
+def _record_municipality_failure(
+    exc: Exception,
+    *,
+    device_type: str,
+    device_id: int | None,
+    reading_dt: str,
+    fallback_url: str,
+    attempt: int,
+    max_attempts: int,
+    task_id: str | None,
+    kind: str = "final",
+    countdown: int | None = None,
+    exc_info: bool = False,
+):
+    failure = build_failure_info(
+        exc, device_type=device_type, fallback_url=fallback_url
+    )
+    MunicipalityLogger.log_access_failure(
+        device_type=device_type,
+        device_id=device_id,
+        reading_dt=reading_dt,
+        failure=failure,
+        attempt=attempt,
+        max_attempts=max_attempts,
+        task_id=task_id,
+    )
+    if kind == "unsupported":
+        MunicipalityLogger.log_skipped_unsupported(
+            device_type=device_type,
+            device_id=device_id,
+            reading_dt=reading_dt,
+            failure=failure,
+            task_id=task_id,
+        )
+        MunicipalityAlertManager.record_failure(
+            failure,
+            device_type=device_type,
+            device_id=device_id,
+            reading_dt=reading_dt,
+        )
+    elif kind == "retry":
+        MunicipalityLogger.log_retry_scheduled(
+            device_type=device_type,
+            device_id=device_id,
+            reading_dt=reading_dt,
+            failure=failure,
+            attempt=attempt,
+            max_attempts=max_attempts,
+            countdown=countdown or 0,
+            task_id=task_id,
+        )
+        if failure.alert_immediately:
+            MunicipalityAlertManager.record_failure(
+                failure,
+                device_type=device_type,
+                device_id=device_id,
+                reading_dt=reading_dt,
+            )
+    else:
+        MunicipalityLogger.log_final_failure(
+            device_type=device_type,
+            device_id=device_id,
+            reading_dt=reading_dt,
+            failure=failure,
+            attempt=attempt,
+            max_attempts=max_attempts,
+            task_id=task_id,
+            exc_info=exc_info,
+        )
+        MunicipalityAlertManager.record_failure(
+            failure,
+            device_type=device_type,
+            device_id=device_id,
+            reading_dt=reading_dt,
+        )
+    return failure
 
 
 @shared_task(
@@ -65,174 +144,36 @@ def forward_reading_to_municipality(self, device_type, payload):
     max_attempts = (self.max_retries or 0) + 1
     task_id = getattr(self.request, "id", None)
     fallback_url = MunicipalityForwardingService._build_url(device_type) or ""
+    common = dict(
+        device_type=device_type,
+        device_id=device_id,
+        reading_dt=reading_dt,
+        fallback_url=fallback_url,
+        attempt=attempt,
+        max_attempts=max_attempts,
+        task_id=task_id,
+    )
 
     try:
         result = MunicipalityForwardingService.forward(device_type, payload)
     except UnsupportedMunicipalityDevice as exc:
-        failure = build_failure_info(
-            exc, device_type=device_type, fallback_url=fallback_url
-        )
-        MunicipalityLogger.log_access_failure(
-            device_type=device_type,
-            device_id=device_id,
-            reading_dt=reading_dt,
-            failure=failure,
-            attempt=attempt,
-            max_attempts=max_attempts,
-            task_id=task_id,
-        )
-        MunicipalityLogger.log_skipped_unsupported(
-            device_type=device_type,
-            device_id=device_id,
-            reading_dt=reading_dt,
-            failure=failure,
-            task_id=task_id,
-        )
-        MunicipalityAlertManager.record_failure(
-            failure,
-            device_type=device_type,
-            device_id=device_id,
-            reading_dt=reading_dt,
-        )
+        _record_municipality_failure(exc, kind="unsupported", **common)
         return
-    except MunicipalityConfigError as exc:
-        failure = build_failure_info(
-            exc, device_type=device_type, fallback_url=fallback_url
-        )
-        MunicipalityLogger.log_access_failure(
-            device_type=device_type,
-            device_id=device_id,
-            reading_dt=reading_dt,
-            failure=failure,
-            attempt=attempt,
-            max_attempts=max_attempts,
-            task_id=task_id,
-        )
-        MunicipalityLogger.log_final_failure(
-            device_type=device_type,
-            device_id=device_id,
-            reading_dt=reading_dt,
-            failure=failure,
-            attempt=attempt,
-            max_attempts=max_attempts,
-            task_id=task_id,
-        )
-        MunicipalityAlertManager.record_failure(
-            failure,
-            device_type=device_type,
-            device_id=device_id,
-            reading_dt=reading_dt,
-        )
+    except (MunicipalityConfigError, requests.exceptions.HTTPError) as exc:
+        _record_municipality_failure(exc, kind="final", **common)
         raise
     except MunicipalityAPIError as exc:
-        failure = build_failure_info(
-            exc, device_type=device_type, fallback_url=fallback_url
-        )
-        MunicipalityLogger.log_access_failure(
-            device_type=device_type,
-            device_id=device_id,
-            reading_dt=reading_dt,
-            failure=failure,
-            attempt=attempt,
-            max_attempts=max_attempts,
-            task_id=task_id,
-        )
         has_retries_left = self.request.retries < (self.max_retries or 0)
         if has_retries_left:
             countdown = _backoff_countdown(self.request.retries, base=10, cap=300)
-            MunicipalityLogger.log_retry_scheduled(
-                device_type=device_type,
-                device_id=device_id,
-                reading_dt=reading_dt,
-                failure=failure,
-                attempt=attempt,
-                max_attempts=max_attempts,
-                countdown=countdown,
-                task_id=task_id,
+            _record_municipality_failure(
+                exc, kind="retry", countdown=countdown, **common
             )
-            if failure.alert_immediately:
-                MunicipalityAlertManager.record_failure(
-                    failure,
-                    device_type=device_type,
-                    device_id=device_id,
-                    reading_dt=reading_dt,
-                )
             raise self.retry(exc=exc, countdown=countdown)
-
-        MunicipalityLogger.log_final_failure(
-            device_type=device_type,
-            device_id=device_id,
-            reading_dt=reading_dt,
-            failure=failure,
-            attempt=attempt,
-            max_attempts=max_attempts,
-            task_id=task_id,
-        )
-        MunicipalityAlertManager.record_failure(
-            failure,
-            device_type=device_type,
-            device_id=device_id,
-            reading_dt=reading_dt,
-        )
-        raise
-    except requests.exceptions.HTTPError as exc:
-        failure = build_failure_info(
-            exc, device_type=device_type, fallback_url=fallback_url
-        )
-        MunicipalityLogger.log_access_failure(
-            device_type=device_type,
-            device_id=device_id,
-            reading_dt=reading_dt,
-            failure=failure,
-            attempt=attempt,
-            max_attempts=max_attempts,
-            task_id=task_id,
-        )
-        MunicipalityLogger.log_final_failure(
-            device_type=device_type,
-            device_id=device_id,
-            reading_dt=reading_dt,
-            failure=failure,
-            attempt=attempt,
-            max_attempts=max_attempts,
-            task_id=task_id,
-        )
-        MunicipalityAlertManager.record_failure(
-            failure,
-            device_type=device_type,
-            device_id=device_id,
-            reading_dt=reading_dt,
-        )
+        _record_municipality_failure(exc, kind="final", **common)
         raise
     except Exception as exc:
-        failure = build_failure_info(
-            exc, device_type=device_type, fallback_url=fallback_url
-        )
-        MunicipalityLogger.log_access_failure(
-            device_type=device_type,
-            device_id=device_id,
-            reading_dt=reading_dt,
-            failure=failure,
-            attempt=attempt,
-            max_attempts=max_attempts,
-            task_id=task_id,
-        )
-        MunicipalityLogger.log_final_failure(
-            device_type=device_type,
-            device_id=device_id,
-            reading_dt=reading_dt,
-            failure=failure,
-            attempt=attempt,
-            max_attempts=max_attempts,
-            task_id=task_id,
-            exc_info=True,
-        )
-        MunicipalityAlertManager.record_failure(
-            failure,
-            device_type=device_type,
-            device_id=device_id,
-            reading_dt=reading_dt,
-        )
+        _record_municipality_failure(exc, kind="final", exc_info=True, **common)
         raise
 
     MunicipalityLogger.log_access_success(
@@ -269,9 +210,17 @@ def history_data_store(
     max_gap_seconds=14400,
 ):
     _refresh_db_connections()
+    parsed_dt = ensure_aware_datetime(parse_datetime(payload["created_datetime"]))
+    if parsed_dt is None:
+        raise ValueError(
+            f"Invalid created_datetime in history_data_store payload: {payload.get('created_datetime')!r}"
+        )
+    parsed_prev_dt = (
+        ensure_aware_datetime(parse_datetime(prev_datetime)) if prev_datetime else None
+    )
     parsed_payload = {
         **payload,
-        "created_datetime": parse_datetime(payload["created_datetime"]),
+        "created_datetime": parsed_dt,
     }
     try:
         HistoryDataService.store_reading(
@@ -279,7 +228,7 @@ def history_data_store(
             interpolate=interpolate,
             data_status=data_status,
             validated_data=parsed_payload,
-            prev_dt=parse_datetime(prev_datetime) if prev_datetime else None,
+            prev_dt=parsed_prev_dt,
             prev_data=prev_data,
             interval=timedelta(seconds=interval_seconds),
             max_gap=timedelta(seconds=max_gap_seconds),
@@ -309,8 +258,8 @@ def history_data_store(
 )
 def refresh_continuous_aggregates(self, device_code, start_iso, end_iso):
     _refresh_db_connections()
-    start = parse_datetime(start_iso)
-    end = parse_datetime(end_iso)
+    start = ensure_aware_datetime(parse_datetime(start_iso))
+    end = ensure_aware_datetime(parse_datetime(end_iso))
     if start is None or end is None:
         logger.error(
             "Invalid CAGG refresh timestamps for %s: start=%r end=%r",
@@ -368,13 +317,13 @@ def flush_pending_cagg_refresh(self, device_code, owner_key, expected_version):
     if not state or state.get("version") != expected_version:
         return
 
-    cache.delete(win_key)
     min_ts = state.get("min_ts")
     max_ts = state.get("max_ts")
     if not min_ts or not max_ts:
+        cache.delete(win_key)
         return
 
-    min_dt = parse_datetime(min_ts)
+    min_dt = ensure_aware_datetime(parse_datetime(min_ts))
     now = timezone.localtime(timezone.now())
     if min_dt is not None and (now - min_dt) >= CAGG_MIN_AGE:
         logger.info(
@@ -385,6 +334,7 @@ def flush_pending_cagg_refresh(self, device_code, owner_key, expected_version):
             max_ts,
         )
         refresh_continuous_aggregates.delay(device_code, min_ts, max_ts)
+    cache.delete(win_key)
 
 
 @shared_task(
@@ -431,7 +381,11 @@ def sync_latest_hourly_and_nowcast(self, anchor_hour_iso=None):
     Scheduled every hour at :03 (just after hourly CAGG refresh policies complete).
     """
     _refresh_db_connections()
-    anchor_hour = parse_datetime(anchor_hour_iso) if anchor_hour_iso else None
+    anchor_hour = (
+        ensure_aware_datetime(parse_datetime(anchor_hour_iso))
+        if anchor_hour_iso
+        else None
+    )
     try:
         hourly_count = LatestAggregateSyncService.sync_hourly_latest()
         nowcast_count = LatestAggregateSyncService.sync_air_nowcast(

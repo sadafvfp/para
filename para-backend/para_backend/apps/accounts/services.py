@@ -7,7 +7,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from .models import User
+from .models import AuditLog, User
 
 
 class UserAlreadyVerified(Exception):
@@ -21,17 +21,31 @@ class UserService(object):
     """
 
     @staticmethod
+    def record_audit(actor, action: str, obj, changes=None):
+        AuditLog.objects.create(
+            user=actor if getattr(actor, "is_authenticated", False) else None,
+            action=action,
+            model_name=obj._meta.label,
+            object_id=str(obj.pk),
+            changes=changes,
+        )
+
+    @staticmethod
     def save(user):
         try:
             user.save()
         except IntegrityError as error:
-            message = str(error)
-            if "django_auth_user.email" in message:
-                raise ValidationError(_("The email is already taken."))
-            elif "django_auth_user.username" in message:
-                raise ValidationError(_("The username is already taken."))
-            elif "django_auth_user.mobile_number" in message:
-                raise ValidationError(_("The mobile number is already taken."))
+            message = str(error).lower()
+            if "unique_user_username_ci" in message or "username" in message:
+                raise ValidationError(
+                    {"username": _("این نام کاربری قبلا استفاده شده")}
+                )
+            if "mobile_number" in message:
+                raise ValidationError(
+                    {"mobile_number": _("The mobile number is already taken.")}
+                )
+            if "email" in message:
+                raise ValidationError({"email": _("The email is already taken.")})
             raise error
 
     @staticmethod

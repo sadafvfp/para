@@ -41,7 +41,7 @@ class Migration(migrations.Migration):
                     'nighttime_leq_cagg',
                     start_offset => INTERVAL '5 days',
                     end_offset => INTERVAL '4 minutes',
-                    schedule_interval => INTERVAL '5 hours',
+                    schedule_interval => INTERVAL '1 hour',
                     initial_start => ((date_trunc('hour', now() AT TIME ZONE 'Asia/Tehran') + INTERVAL '1 hour 4 minutes') AT TIME ZONE 'Asia/Tehran'),
                     if_not_exists => TRUE
                 );
@@ -51,7 +51,7 @@ class Migration(migrations.Migration):
                     'daytime_leq_cagg',
                     start_offset => INTERVAL '5 days',
                     end_offset => INTERVAL '4 minutes',
-                    schedule_interval => INTERVAL '5 hours',
+                    schedule_interval => INTERVAL '1 hour',
                     initial_start => ((date_trunc('hour', now() AT TIME ZONE 'Asia/Tehran') + INTERVAL '1 hour 4 minutes') AT TIME ZONE 'Asia/Tehran'),
                     if_not_exists => TRUE
                 );

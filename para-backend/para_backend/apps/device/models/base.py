@@ -2,7 +2,6 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 from timescale.db.models.managers import TimescaleManager
 
-from ...accounts.models import User
 from ..validators import validate_calibration_factors
 from .enums import DataStatus, DeviceStatus, DeviceType
 
@@ -20,7 +19,6 @@ class BaseDevice(models.Model):
         blank=True,
         validators=[validate_calibration_factors],
     )
-    user = models.ManyToManyField(User, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, null=True)
     updated_at = models.DateTimeField(auto_now=True, null=True)
 

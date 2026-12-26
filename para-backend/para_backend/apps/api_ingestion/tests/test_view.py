@@ -440,7 +440,7 @@ MAIN_DEVICE_BATCH_CASES = [
         DeviceType.OSPL,
         "/aqs/OSPL/batch/",
         OSPL,
-        {"leq": 64.0, "spl": 60.0, "pressure": 1010.0, "temperature": 22.0, "humidity": 40.0},
+        {"leq": 64.0, "spl": 60.0, "pressure": 101.0, "temperature": 22.0, "humidity": 40.0},
         "leq",
         64.0,
     ),
@@ -544,14 +544,14 @@ def test_batch_ingestion_for_sub_devices_kit_and_multigas(api_client):
                     "created_datetime": base.isoformat(),
                     "spl": 54.0,
                     "voc": 0.5,
-                    "press": 1012.0,
+                    "press": 101.2,
                     "error_code": 0,
                 },
                 {
                     "created_datetime": (base + timedelta(minutes=3)).isoformat(),
                     "spl": 55.0,
                     "voc": 0.6,
-                    "pressure": 1011.5,
+                    "pressure": 101.1,
                     "error_code": 7,  # error_code != 0 -> SUSPICIOUS
                 },
             ],
@@ -560,7 +560,7 @@ def test_batch_ingestion_for_sub_devices_kit_and_multigas(api_client):
                     "created_datetime": (base + timedelta(minutes=6)).isoformat(),
                     "spl": 999.0,
                     "voc": 0.2,
-                    "pressure": 1011.0,
+                    "pressure": 101.0,
                 }
             ],
         },
@@ -581,7 +581,7 @@ def test_batch_ingestion_for_sub_devices_kit_and_multigas(api_client):
         DataStatus.SUSPICIOUS,
         DataStatus.SUSPICIOUS,
     ]
-    assert kit_rows[0].pressure == pytest.approx(1012.0)
+    assert kit_rows[0].pressure == pytest.approx(101.2)
     assert kit_rows[1].error_code == 7
 
     # LatestData rows for sub-device always reference parent Device
@@ -979,6 +979,18 @@ def test_all_device_tables_are_timescaledb_hypertables_and_caggs_refresh():
         )
         refresh_job_count = cursor.fetchone()[0]
         cursor.execute(
+            """
+            SELECT ca.view_name, j.schedule_interval
+            FROM timescaledb_information.continuous_aggregates ca
+            JOIN timescaledb_information.jobs j
+              ON j.proc_name = 'policy_refresh_continuous_aggregate'
+             AND j.hypertable_schema = ca.materialization_hypertable_schema
+             AND j.hypertable_name = ca.materialization_hypertable_name
+            WHERE ca.view_name IN ('nighttime_leq_cagg', 'daytime_leq_cagg')
+            """
+        )
+        sound_refresh_intervals = dict(cursor.fetchall())
+        cursor.execute(
             "SELECT count(*) FROM timescaledb_information.jobs WHERE proc_name = 'policy_compression'"
         )
         compression_job_count = cursor.fetchone()[0]
@@ -987,6 +999,10 @@ def test_all_device_tables_are_timescaledb_hypertables_and_caggs_refresh():
     assert len(cagg_flags) == 18
     assert all(flag is True for flag in cagg_flags.values())
     assert refresh_job_count == 18
+    assert sound_refresh_intervals == {
+        "nighttime_leq_cagg": timedelta(hours=1),
+        "daytime_leq_cagg": timedelta(hours=1),
+    }
     assert compression_job_count == 13
 
     # ------------------------------------------------------------------
@@ -1246,3 +1262,127 @@ def test_all_device_tables_are_timescaledb_hypertables_and_caggs_refresh():
     assert daily_sound.pressure == pytest.approx((15 * 102.0 + 9 * 100.0) / 24.0)
     assert daily_sound.temperature_min == pytest.approx(15.0)
     assert daily_sound.temperature_max == pytest.approx(28.0)
+
+
+@pytest.mark.django_db
+def test_batch_enforces_thresholds_on_data_h_and_rejects_ancient_timestamps(api_client, mocker):
+    mocker.patch("para_backend.apps.device.tasks.refresh_continuous_aggregates.delay")
+    _create_device(DeviceType.OSPM, 503)
+    base = (timezone.localtime(timezone.now()) - timedelta(minutes=30)).replace(
+        minute=0, second=0, microsecond=0
+    )
+
+    # Dead-RTC timestamp (older than MAX_BATCH_PAST_AGE) -> 400
+    ancient = timezone.localtime(timezone.now()) - timedelta(days=500)
+    resp_old = api_client.post(
+        "/aqs/OSPM/batch/",
+        {
+            "device_id": 503,
+            "total_batch": 1,
+            "batch_id": 1,
+            "data_h": [
+                {
+                    "created_datetime": ancient.isoformat(),
+                    "pm10": 15.0,
+                    "pm25": 7.0,
+                    "temperature": 20.0,
+                    "humidity": 40.0,
+                }
+            ],
+        },
+        format="json",
+    )
+    assert resp_old.status_code == 400
+
+    # Out-of-range reading in data_h must be demoted to SUSPICIOUS (never PRODUCTION)
+    resp_spike = api_client.post(
+        "/aqs/OSPM/batch/",
+        {
+            "device_id": 503,
+            "total_batch": 1,
+            "batch_id": 1,
+            "data_h": [
+                {
+                    "created_datetime": base.isoformat(),
+                    "pm10": 5000.0,  # exceeds AIR_THRESHOLD (0, 1000)
+                    "pm25": 10.0,
+                    "temperature": 20.0,
+                    "humidity": 40.0,
+                    "error_code": 0,
+                }
+            ],
+        },
+        format="json",
+    )
+    assert resp_spike.status_code == 200
+    row = OSPM.objects.get(device_id=503, created_datetime=base)
+    assert row.status == DataStatus.SUSPICIOUS
+
+
+@pytest.mark.django_db(transaction=True)
+def test_batch_handles_interface_error_as_503_and_survives_post_commit_broker_outage(
+    api_client, mocker
+):
+    from django.db import InterfaceError
+    from para_backend.apps.device.services import HistoryDataService
+
+    _create_device(DeviceType.OSPM, 504)
+    old_ts = (timezone.localtime(timezone.now()) - timedelta(hours=3)).replace(
+        minute=0, second=0, microsecond=0
+    )
+
+    # InterfaceError returns 503 (retriable)
+    mocker.patch(
+        "para_backend.apps.api_ingestion.views.base.HistoryDataService.process_batch",
+        side_effect=InterfaceError("connection already closed"),
+    )
+    payload = {
+        "device_id": 504,
+        "total_batch": 1,
+        "batch_id": 1,
+        "data_h": [
+            {
+                "created_datetime": old_ts.isoformat(),
+                "pm10": 20.0,
+                "pm25": 10.0,
+                "temperature": 20.0,
+                "humidity": 40.0,
+            }
+        ],
+    }
+    resp_503 = api_client.post("/aqs/OSPM/batch/", payload, format="json")
+    assert resp_503.status_code == 503
+
+    # Restore process_batch and fail RabbitMQ during post-commit CAGG enqueue:
+    # batch was committed -> MUST still return 200 OK and keep win_key pending in cache!
+    mocker.stopall()
+    mocker.patch(
+        "para_backend.apps.device.tasks.refresh_continuous_aggregates.delay",
+        side_effect=RuntimeError("broker unreachable"),
+    )
+    resp_ok = api_client.post("/aqs/OSPM/batch/", payload, format="json")
+    assert resp_ok.status_code == 200
+    assert resp_ok.data["inserted"] == 1
+    assert OSPM.objects.filter(device_id=504, created_datetime=old_ts).exists()
+    win_key = HistoryDataService._cagg_window_key("OSPM", "504")
+    assert cache.get(win_key) is not None
+
+
+def test_build_bucket_windows_merges_contiguous_and_splits_sparse_timestamps():
+    from para_backend.apps.device.utils import build_bucket_windows
+
+    base = timezone.datetime(2026, 9, 17, 10, 0, tzinfo=timezone.get_current_timezone())
+    contiguous = [base + timedelta(minutes=3 * i) for i in range(10)]
+    sparse = contiguous + [base + timedelta(days=30), base + timedelta(days=30, minutes=3)]
+
+    windows_contig = build_bucket_windows(contiguous)
+    assert len(windows_contig) == 1
+    assert windows_contig[0] == (base, base + timedelta(minutes=30))
+
+    windows_sparse = build_bucket_windows(sparse)
+    assert len(windows_sparse) == 2
+    assert windows_sparse[0] == (base, base + timedelta(minutes=30))
+    assert windows_sparse[1] == (
+        base + timedelta(days=30),
+        base + timedelta(days=30, minutes=6),
+    )

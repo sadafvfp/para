@@ -36,6 +36,9 @@ TEMPLATES[0]["OPTIONS"] = {
 X_FRAME_OPTIONS = "DENY"
 
 MIDDLEWARE = (
+    "django.middleware.security.SecurityMiddleware",
+    "corsheaders.middleware.CorsMiddleware",
+    "para_backend.middleware.DisablePatchMiddleware",
     # Enables session support.
     "django.contrib.sessions.middleware.SessionMiddleware",
     # Adds a few conveniences for perfectionists (i.e. URL rewriting)
@@ -55,14 +58,57 @@ INSTALLED_APPS += (
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.admin",
-    # External Apps
-    # "ckeditor",
-    # "ckeditor_uploader",
-    # "colorfield",
-    # "captcha",
-    # "django_contrib.autocomplete",
+    # Third-party API apps
+    "rest_framework",
+    "corsheaders",
     # Project apps
+    "para_backend.apps.custom",
+    "para_backend.apps.aqi",
 )
+
+
+def get_drf_env_var(key, default=None):
+    return get_env_var("DRF_%s" % key, default)
+
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework.authentication.SessionAuthentication",
+    ),
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_FILTER_BACKENDS": [],
+    "DEFAULT_PAGINATION_CLASS": "para_backend.apps.custom.pagination.LargeResultsSetPagination",
+    "PAGE_SIZE": int(get_drf_env_var("PAGE_SIZE", 24)),
+    "SEARCH_PARAM": get_drf_env_var("SEARCH_PARAM", "search"),
+    "ORDERING_PARAM": get_drf_env_var("ORDERING_PARAM", "ordering"),
+    "DEFAULT_VERSIONING_CLASS": "rest_framework.versioning.AcceptHeaderVersioning",
+    "DEFAULT_VERSION": get_drf_env_var("DEFAULT_VERSION", "1.0"),
+    "ALLOWED_VERSIONS": [
+        v for v in get_drf_env_var("ALLOWED_VERSIONS", "1.0").split(",") if v
+    ],
+    "VERSION_PARAM": get_drf_env_var("VERSION_PARAM", "version"),
+    "URL_FORMAT_OVERRIDE": get_drf_env_var("URL_FORMAT_OVERRIDE", "format"),
+    "FORMAT_SUFFIX_KWARG": get_drf_env_var("FORMAT_SUFFIX_KWARG", "format"),
+    "EXCEPTION_HANDLER": "rest_framework.views.exception_handler",
+    "NON_FIELD_ERRORS_KEY": get_drf_env_var("NON_FIELD_ERRORS_KEY", "non_field_errors"),
+}
+
+CORS_ALLOW_ALL_ORIGINS = get_env_var("CORS_ORIGIN_ALLOW_ALL", "False") == "True"
+CORS_ALLOWED_ORIGINS = [
+    i.strip() for i in get_env_var("CORS_ORIGIN_WHITELIST", "").split(",") if i.strip()
+]
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    i.strip()
+    for i in get_env_var("CORS_ORIGIN_REGEX_WHITELIST", "").split(",")
+    if i.strip()
+]
+_cors_allow_methods = [
+    i.strip() for i in get_env_var("CORS_ALLOW_METHODS", "").split(",") if i.strip()
+]
+if _cors_allow_methods:
+    CORS_ALLOW_METHODS = _cors_allow_methods
+CORS_ALLOW_CREDENTIALS = get_env_var("CORS_ALLOW_CREDENTIALS", "True") == "True"
 
 # CKEDITOR_UPLOAD_PATH = get_env_var("CKEDITOR_UPLOAD_PATH ", "ups/")
 # CKEDITOR_IMAGE_BACKEND = "pillow"
@@ -81,7 +127,7 @@ INSTALLED_APPS += (
 #     },
 # }
 
-RECAPTCHA_DOMAIN = get_env_var("RECAPTCHA_DOMAIN ", "www.google.com")
+RECAPTCHA_DOMAIN = get_env_var("RECAPTCHA_DOMAIN", "www.google.com")
 if DEBUG or TEST:
     RECAPTCHA_PUBLIC_KEY = "6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"
     RECAPTCHA_PRIVATE_KEY = "6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe"

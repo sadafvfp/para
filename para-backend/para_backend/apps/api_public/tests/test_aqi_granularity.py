@@ -34,6 +34,7 @@ from para_backend.apps.api_public.views.history import (
     AirHistoryOnlineTestListAPIView,
     AirHistoryRolling24hListAPIView,
 )
+from para_backend.apps.device.access_control import StationAccessService
 from para_backend.apps.api_public.views.latest import AirListAPIView
 from para_backend.apps.api_public.views.station import StationListAPIView
 from para_backend.apps.device.latest_sync import (
@@ -208,7 +209,7 @@ class TestPublicAirEndpointsGranularity:
             station_name=f"AQI Gate Station {device_id}",
             status=DeviceStatus.PRODUCTION,
         )
-        device.user.add(user)
+        StationAccessService.grant_device(device, user=user)
         return device, user
 
     def test_latest_and_station_views_gate_aqi_strictly_to_daily_nowcast_rolling24h(self):
@@ -264,10 +265,17 @@ class TestPublicAirEndpointsGranularity:
 
         factory = APIRequestFactory()
 
-        # 1. AirListAPIView per granularity
+        # 1. AirListAPIView per granularity:
+        #    - granularity=0 (3-minute) requires authentication + station access
+        #    - all other granularities are publicly accessible without login
         latest_view = AirListAPIView.as_view()
+        anon_3m = latest_view(factory.get("/kwz/air/?granularity=0"))
+        assert anon_3m.status_code in (401, 403)
+
         for gran in payload_by_gran:
             req = factory.get(f"/kwz/air/?granularity={int(gran)}")
+            if gran == Granularity.THREE_MINUTE:
+                force_authenticate(req, user=user)
             resp = latest_view(req)
             assert resp.status_code == 200
             rows = [r for r in resp.data if r["device"]["slug"] == device.slug]
@@ -285,13 +293,17 @@ class TestPublicAirEndpointsGranularity:
                 assert AQI_KEYS.isdisjoint(data_out.keys())
                 assert data_out["temperature"] == 25.0
 
-        # 2. StationListAPIView returns all granularities in one response
+        # 2. StationListAPIView returns device metadata + all granularities in one response
         station_view = StationListAPIView.as_view()
         req = factory.get(f"/kwz/station/air/{device.slug}/")
         force_authenticate(req, user=user)
         resp = station_view(req, category="air", slug=device.slug)
         assert resp.status_code == 200
-        by_gran = {row["granularity"]: row["data"] for row in resp.data}
+        assert resp.data["device"]["slug"] == device.slug
+        assert resp.data["device"]["device_type"] == DeviceType.SAPA
+        by_gran = {
+            row["granularity"]: row["data"] for row in resp.data["granularities"]
+        }
         assert set(by_gran.keys()) == set(payload_by_gran.keys())
 
         for gran in (
@@ -325,7 +337,7 @@ def test_history_and_excel_views_end_to_end_against_timescaledb():
         station_name="AQI Gate Station 7702",
         status=DeviceStatus.PRODUCTION,
     )
-    device.user.add(user)
+    StationAccessService.grant_device(device, user=user)
 
     ref_now = timezone.localtime(timezone.now()).replace(
         hour=12, minute=30, second=0, microsecond=0
@@ -391,15 +403,19 @@ def test_history_and_excel_views_end_to_end_against_timescaledb():
         assert online_non_empty
         assert AQI_KEYS.isdisjoint(online_non_empty[0].keys())
 
-        # 1-hour history: concentrations only, no AQI
+        # 1-hour history: concentrations only, no AQI, +1 hour end-of-bucket label (:00, not :30!)
         hourly_resp = call_view(AirHistoryHourlyListAPIView)
         hourly_non_empty = [
             r for r in hourly_resp.data["results"] if r.get("pm25") is not None
         ]
         assert hourly_non_empty
         assert AQI_KEYS.isdisjoint(hourly_non_empty[0].keys())
+        # Oldest bucket is completed_day_start (10:00) -> announced as 11:00:00
+        assert hourly_non_empty[-1]["persian_datetime"].endswith(" 11:00:00")
+        # Newest bucket is end_hour (09:00 next day) -> announced as 10:00:00
+        assert hourly_non_empty[0]["persian_datetime"].endswith(" 10:00:00")
 
-        # Daily history: concentrations + EPA AQI
+        # Daily history: concentrations + EPA AQI, yesterday 10:00 -> today 10:00 announced at TODAY 11:00:00
         daily_resp = call_view(
             AirHistoryDailyListAPIView,
             params={
@@ -411,6 +427,14 @@ def test_history_and_excel_views_end_to_end_against_timescaledb():
             r for r in daily_resp.data["results"] if r.get("pm25") is not None
         ]
         assert daily_non_empty
+        from para_backend.apps.custom.serializers.fields import to_persian_string
+
+        expected_daily_label = to_persian_string(
+            completed_day_start + timedelta(days=1, hours=1),
+            timezone.get_current_timezone(),
+        )
+        assert expected_daily_label.endswith(" 11:00:00")
+        assert daily_non_empty[-1]["persian_datetime"] == expected_daily_label
         assert daily_non_empty[-1]["pm25_aqi"] == 50
         assert daily_non_empty[-1]["so2_aqi"] == 134
         assert daily_non_empty[-1]["o3_aqi"] == 122

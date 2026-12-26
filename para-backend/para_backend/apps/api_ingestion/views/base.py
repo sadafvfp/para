@@ -1,7 +1,7 @@
 from functools import cached_property
 import logging
 
-from django.db import DatabaseError, OperationalError, transaction
+from django.db import DatabaseError, InterfaceError, OperationalError, transaction
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import GenericAPIView
@@ -50,8 +50,10 @@ class _BaseDeviceIngestionMixin:
         device_id = self.normalized_data.get("device_id")
         if isinstance(device_id, (list, tuple)):
             device_id = device_id[0] if device_id else None
-        if device_id in (None, "") or isinstance(device_id, bool):
+        if device_id in (None, ""):
             raise ValidationError({"device_id": "This parameter is required."})
+        if isinstance(device_id, (bool, float)):
+            raise ValidationError({"device_id": "Must be a valid integer."})
         try:
             value = int(device_id)
         except (TypeError, ValueError):
@@ -104,8 +106,8 @@ class BaseInsertDataAPIView(_BaseDeviceIngestionMixin, GenericAPIView):
         device_info = self.device_info
         spec = self.device_spec
 
-        # Keep LatestData update atomic with task enqueue so a broker failure
-        # rolls back LatestData instead of silently losing the historical reading.
+        # Keep LatestData update atomic with history_data_store enqueue so a broker
+        # failure rolls back LatestData instead of silently losing the historical reading.
         with transaction.atomic():
             validated_data = IngestionService.prepare_reading(
                 device_info,
@@ -120,17 +122,28 @@ class BaseInsertDataAPIView(_BaseDeviceIngestionMixin, GenericAPIView):
             new_datetime = validated_data["created_datetime"]
 
             # Track real offline intervals BEFORE history_data_store interpolates gaps.
+            # Healthy steady-state readings short-circuit with 0 DB queries and 0 savepoints;
+            # only actual gap/recovery checks open an isolated savepoint so any transient DB
+            # error never poisons the outer ingestion transaction.
             try:
-                needs_offline_check, prev_real_seen_at = (
-                    OfflineDeviceService.compute_prev_real_seen_during_online_insert(
+                needs_offline_check, offline_cfg = (
+                    OfflineDeviceService.should_check_during_online_insert(
                         device_info,
-                        current_status=data_status,
                         prev_status_dt=prev_datetime,
                         new_dt=new_datetime,
                     )
                 )
                 if needs_offline_check:
                     with transaction.atomic():
+                        _, prev_real_seen_at = (
+                            OfflineDeviceService.compute_prev_real_seen_during_online_insert(
+                                device_info,
+                                current_status=data_status,
+                                prev_status_dt=prev_datetime,
+                                new_dt=new_datetime,
+                                config=offline_cfg,
+                            )
+                        )
                         OfflineDeviceService.handle_online_reading(
                             device_info,
                             seen_at=new_datetime,
@@ -148,21 +161,6 @@ class BaseInsertDataAPIView(_BaseDeviceIngestionMixin, GenericAPIView):
                 "created_datetime": new_datetime.isoformat(),
             }
 
-            if (
-                device_info.forwards_to_municipality
-                and data_status == DataStatus.PRODUCTION
-            ):
-                try:
-                    forward_reading_to_municipality.delay(spec.code, celery_payload)
-                except Exception:
-                    logger.exception(
-                        "Failed to enqueue municipality forwarding task for %s (device_id=%s)",
-                        spec.code,
-                        validated_data.get("device_id")
-                        or validated_data.get("parent_device_id"),
-                    )
-                    raise
-
             history_data_store.delay(
                 spec.code,
                 device_info.interpolate,
@@ -173,6 +171,23 @@ class BaseInsertDataAPIView(_BaseDeviceIngestionMixin, GenericAPIView):
                 spec.interpolation_interval.total_seconds(),
                 spec.interpolation_max_gap.total_seconds(),
             )
+
+        # Forward to municipality strictly AFTER LatestData commit & history enqueue
+        # succeed, so a history broker failure never produces duplicate forwards and
+        # row locks are never held across extra AMQP calls.
+        if (
+            device_info.forwards_to_municipality
+            and data_status == DataStatus.PRODUCTION
+        ):
+            try:
+                forward_reading_to_municipality.delay(spec.code, celery_payload)
+            except Exception:
+                logger.exception(
+                    "Failed to enqueue municipality forwarding task for %s (device_id=%s)",
+                    spec.code,
+                    validated_data.get("device_id")
+                    or validated_data.get("parent_device_id"),
+                )
 
         return Response("Done", status=status.HTTP_200_OK)
 
@@ -197,7 +212,7 @@ class BaseBatchIngestionAPIView(_BaseDeviceIngestionMixin, GenericAPIView):
                 device_info=self.device_info,
                 validated_payload=serializer.validated_data,
             )
-        except (OperationalError, DatabaseError):
+        except (OperationalError, DatabaseError, InterfaceError):
             logger.exception(
                 "Batch insert failed for %s (device_id=%s)",
                 self.device_spec.code,

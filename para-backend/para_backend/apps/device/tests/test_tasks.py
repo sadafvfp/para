@@ -232,3 +232,27 @@ def test_flush_pending_cagg_refresh_triggers_only_when_version_matches(mocker):
     flush_pending_cagg_refresh.run("OSPM", "42", 2)
     trigger.assert_called_once_with("OSPM", old_start, old_end)
     assert cache.get(win_key) is None
+
+
+def test_cagg_refresh_proceeds_when_cache_add_returns_none_under_ignore_exceptions(mocker):
+    from para_backend.apps.device.services import ContinuousAggregateService
+
+    mocker.patch("para_backend.apps.device.services.cache.add", return_value=None)
+    mock_cursor = Mock()
+    mock_cm = Mock()
+    mock_cm.__enter__ = Mock(return_value=mock_cursor)
+    mock_cm.__exit__ = Mock(return_value=False)
+    mocker.patch(
+        "para_backend.apps.device.services.connection.cursor", return_value=mock_cm
+    )
+
+    now = timezone.localtime(timezone.now())
+    # Must proceed without raising ContinuousAggregateRefreshBusy when Redis returns None
+    ContinuousAggregateService.refresh_for_device(
+        "OSPM", now - timedelta(hours=3), now - timedelta(hours=1)
+    )
+    assert mock_cursor.execute.call_count == 4
+
+
+def test_celery_logging_hijack_disabled():
+    assert settings.CELERY_WORKER_HIJACK_ROOT_LOGGER is False

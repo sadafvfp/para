@@ -26,7 +26,7 @@ from typing import Any
 from django.conf import settings
 from django.core.cache import cache
 from django.core.mail import send_mail
-from django.db import close_old_connections, connection
+from django.db import connection, transaction
 from django.db.models import Q
 from django.utils import timezone
 import requests
@@ -49,6 +49,11 @@ from .models.municipality import (
     MUNICIPALITY_ALERT_OPEN_CACHE_KEY,
     MunicipalityAlertConfig,
     MunicipalityAlertState,
+)
+from .utils import (
+    format_duration as _format_duration,
+    parse_email_list,
+    refresh_db_connections as _refresh_db_connections,
 )
 
 access_logger = logging.getLogger(MUNICIPALITY_ACCESS_LOGGER)
@@ -113,11 +118,6 @@ class EffectiveAlertConfig:
     disabled_reason: str = ""
 
 
-def _refresh_db_connections() -> None:
-    if not connection.in_atomic_block:
-        close_old_connections()
-
-
 def _truncate(text: Any, max_len: int) -> str:
     if not isinstance(text, str):
         return ""
@@ -157,23 +157,6 @@ def extract_reading_datetime(payload: dict[str, Any] | None) -> str:
 
 def _format_device_ref(device_type: str, device_id: int | None) -> str:
     return f"{device_type}:{device_id}" if device_id is not None else str(device_type)
-
-
-def _format_duration(delta: timedelta) -> str:
-    total_seconds = max(int(delta.total_seconds()), 0)
-    days, rem = divmod(total_seconds, 86400)
-    hours, rem = divmod(rem, 3600)
-    minutes, seconds = divmod(rem, 60)
-    parts = []
-    if days:
-        parts.append(f"{days}d")
-    if hours:
-        parts.append(f"{hours}h")
-    if minutes:
-        parts.append(f"{minutes}m")
-    if not parts or (days == 0 and hours == 0 and seconds):
-        parts.append(f"{seconds}s")
-    return " ".join(parts)
 
 
 def _classify_connection_error(exc: requests.exceptions.ConnectionError) -> str:
@@ -644,21 +627,15 @@ class MunicipalityAlertManager:
     @staticmethod
     def _default_recipients_from_settings() -> tuple[str, ...]:
         configured = getattr(settings, "SHRZ_MUNICIPALITY_ALERT_RECIPIENTS", None)
-        if configured:
-            if isinstance(configured, str):
-                items = [e.strip() for e in configured.split(",") if e.strip()]
-            else:
-                items = [str(e).strip() for e in configured if str(e).strip()]
-            if items:
-                return tuple(dict.fromkeys(items))
+        items = parse_email_list(configured)
+        if items:
+            return tuple(items)
 
         admins = getattr(settings, "ADMINS", ()) or ()
-        admin_emails = [
-            email.strip()
-            for _, email in admins
-            if isinstance(email, str) and email.strip()
-        ]
-        return tuple(dict.fromkeys(admin_emails))
+        admin_emails = parse_email_list(
+            email for _, email in admins if isinstance(email, str)
+        )
+        return tuple(admin_emails)
 
     @classmethod
     def get_effective_config(cls) -> EffectiveAlertConfig:
@@ -680,10 +657,16 @@ class MunicipalityAlertManager:
             cached = None
 
         if isinstance(cached, dict):
-            db_enabled = bool(cached.get("email_notifications_enabled", True))
-            db_recovery = bool(cached.get("notify_on_recovery", True))
-            db_reminder = int(cached.get("reminder_interval_hours", env_reminder_hours))
-            db_recipients = tuple(cached.get("recipients") or ())
+            if cached.get("exists", True) is False:
+                db_enabled = True
+                db_recovery = True
+                db_reminder = env_reminder_hours
+                db_recipients = ()
+            else:
+                db_enabled = bool(cached.get("email_notifications_enabled", True))
+                db_recovery = bool(cached.get("notify_on_recovery", True))
+                db_reminder = int(cached.get("reminder_interval_hours", env_reminder_hours))
+                db_recipients = tuple(cached.get("recipients") or ())
         else:
             db_enabled = True
             db_recovery = True
@@ -691,25 +674,38 @@ class MunicipalityAlertManager:
             db_recipients = ()
             try:
                 _refresh_db_connections()
-                cfg = MunicipalityAlertConfig.objects.filter(singleton_key=1).first()
+                if connection.in_atomic_block:
+                    with transaction.atomic():
+                        cfg = MunicipalityAlertConfig.objects.filter(
+                            singleton_key=1
+                        ).first()
+                else:
+                    cfg = MunicipalityAlertConfig.objects.filter(
+                        singleton_key=1
+                    ).first()
                 if cfg is not None:
                     db_enabled = cfg.email_notifications_enabled
                     db_recovery = cfg.notify_on_recovery
                     db_reminder = cfg.reminder_interval_hours
                     db_recipients = tuple(cfg.get_recipient_list())
-                    try:
-                        cache.set(
-                            MUNICIPALITY_ALERT_CONFIG_CACHE_KEY,
-                            {
-                                "email_notifications_enabled": db_enabled,
-                                "notify_on_recovery": db_recovery,
-                                "reminder_interval_hours": db_reminder,
-                                "recipients": list(db_recipients),
-                            },
-                            timeout=_CONFIG_CACHE_TTL_SECONDS,
-                        )
-                    except Exception:
-                        pass
+                    cache_payload = {
+                        "exists": True,
+                        "email_notifications_enabled": db_enabled,
+                        "notify_on_recovery": db_recovery,
+                        "reminder_interval_hours": db_reminder,
+                        "recipients": list(db_recipients),
+                    }
+                else:
+                    # Cache negative result so empty-table deployments don't query DB every time.
+                    cache_payload = {"exists": False}
+                try:
+                    cache.set(
+                        MUNICIPALITY_ALERT_CONFIG_CACHE_KEY,
+                        cache_payload,
+                        timeout=_CONFIG_CACHE_TTL_SECONDS,
+                    )
+                except Exception:
+                    pass
             except Exception:
                 # DB unavailable or non-DB unit test: safely fall back to settings defaults.
                 pass
@@ -759,12 +755,15 @@ class MunicipalityAlertManager:
     @classmethod
     def _acquire_lock(cls, fingerprint: str) -> bool:
         try:
-            return bool(
-                cache.add(cls._lock_key(fingerprint), "1", timeout=_LOCK_TTL_SECONDS)
+            acquired = cache.add(
+                cls._lock_key(fingerprint), "1", timeout=_LOCK_TTL_SECONDS
             )
         except Exception:
             # If Redis is unreachable, proceed without lock so alerting still works.
             return True
+        # Under django-redis with IGNORE_EXCEPTIONS=True, cache.add returns None
+        # when Redis is down; only explicit False means another worker holds the lock.
+        return acquired is not False
 
     @classmethod
     def _release_lock(cls, fingerprint: str) -> None:
@@ -1018,13 +1017,12 @@ class MunicipalityAlertManager:
                 should_flush = reminder_due or flush_interval <= 0
                 if not should_flush:
                     try:
-                        should_flush = bool(
-                            cache.add(
-                                cls._flush_gate_key(fingerprint),
-                                "1",
-                                timeout=flush_interval,
-                            )
+                        added = cache.add(
+                            cls._flush_gate_key(fingerprint),
+                            "1",
+                            timeout=flush_interval,
                         )
+                        should_flush = added is not False
                     except Exception:
                         should_flush = True
 
@@ -1132,11 +1130,6 @@ class MunicipalityAlertManager:
 
             try:
                 state.save()
-                cache.set(MUNICIPALITY_ALERT_OPEN_CACHE_KEY, "1", timeout=None)
-                if flush_interval > 0:
-                    cache.set(
-                        cls._flush_gate_key(fingerprint), "1", timeout=flush_interval
-                    )
             except Exception:
                 cls._handle_db_unavailable_failure(
                     failure=failure,
@@ -1147,6 +1140,15 @@ class MunicipalityAlertManager:
                     now=now,
                 )
                 return
+
+            try:
+                cache.set(MUNICIPALITY_ALERT_OPEN_CACHE_KEY, "1", timeout=None)
+                if flush_interval > 0:
+                    cache.set(
+                        cls._flush_gate_key(fingerprint), "1", timeout=flush_interval
+                    )
+            except Exception:
+                pass
 
             log_event(
                 error_logger,
