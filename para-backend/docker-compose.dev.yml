@@ -80,6 +80,7 @@ services:
       PARA_BACKEND_LOG_SERVICE: api_public
       # PARA_BACKEND_DEBUG: "True"
       # PARA_BACKEND_CELERY_BROKER_URL: amqp://guest:guest@rabbitmq:5672//
+      PARA_BACKEND_REDIS_URL: redis://redis:6379/0
       PARA_BACKEND_SESSION_REDIS_URL: redis://redis:6379/1
       PARA_BACKEND_MEMCACHED_URL: memcached:11211
     extra_hosts:
@@ -102,7 +103,7 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile.dev
-    command: celery -A para_backend worker -Q default,ingestion_db,ingestion_cagg,ingestion_ext_api --pool=threads --concurrency=16 --loglevel=info
+    command: celery -A para_backend worker -Q default,ingestion_db,ingestion_cagg,ingestion_ext_api,aqms --pool=threads --concurrency=16 --loglevel=info
     env_file:
       - .env.dev
     environment:
@@ -123,6 +124,8 @@ services:
       # memcached:
       #   condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     init: true
 
@@ -192,15 +195,17 @@ services:
       ServerOptions__HostName: smtp4dev
 
   flower:
-    image: mher/flower
-    command: celery --broker=amqp://guest:guest@rabbitmq:5672// flower --port=5555
+    image: mher/flower:2.0
+    environment:
+      CELERY_BROKER_URL: amqp://guest:guest@rabbitmq:5672//
+      FLOWER_BROKER_API: http://guest:guest@rabbitmq:15672/api/
+      FLOWER_PORT: "5555"
+      TZ: Asia/Tehran
     ports:
       - "5555:5555"
     depends_on:
       rabbitmq:
         condition: service_healthy
-    environment:
-      - TZ=Asia/Tehran
 
 
 volumes:

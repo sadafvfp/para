@@ -1,5 +1,8 @@
 .git
 .pytest_cache
+.coverage
+.coverage.*
+htmlcov
 __pycache__
 *.py[cod]
 *.pyo
@@ -17,6 +20,11 @@ core
 docker-compose*.yml
 compose*.yml
 Dockerfile
-docker/*.Dockerfile
+docker/Dockerfile*
 README.md
+pytest.ini
 data.txt
+*.bin
+*.prof
+flame.html
+response.html

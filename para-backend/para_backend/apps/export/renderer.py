@@ -108,9 +108,30 @@
 
 import io
 import copy
+import json
+import re
+from urllib.parse import quote
 import xlsxwriter
 from rest_framework.renderers import BaseRenderer
 from xlsxwriter.utility import xl_rowcol_to_cell
+
+
+def build_content_disposition(filename: str) -> str:
+    """
+    Build an RFC 6266 / RFC 5987 Content-Disposition header safe for WSGI/Gunicorn
+    (latin-1 headers) even when filenames contain Persian/Unicode characters.
+    """
+    raw = str(filename or "export.xlsx").replace("\r", "").replace("\n", "").strip()
+    if not raw:
+        raw = "export.xlsx"
+    ascii_fallback = re.sub(r"[^A-Za-z0-9._-]+", "_", raw).strip("._-")
+    if not ascii_fallback or not ascii_fallback.lower().endswith(".xlsx"):
+        stem = ascii_fallback[:-5] if ascii_fallback.lower().endswith(".xlsx") else ascii_fallback
+        ascii_fallback = f"{stem or 'export'}.xlsx"
+    encoded = quote(raw, safe="")
+    if raw == ascii_fallback:
+        return f'attachment; filename="{ascii_fallback}"'
+    return f'attachment; filename="{ascii_fallback}"; filename*=UTF-8\'\'{encoded}'
 
 AQI_BANDS = [  # (min, max, background, font)
     (0, 50, "#00E400", "#000000"),
@@ -197,11 +218,17 @@ class FastXLSXRenderer(BaseRenderer):
     def render(self, data, accepted_media_type=None, renderer_context=None):
         ctx = renderer_context or {}
         response, view = ctx.get("response"), ctx.get("view")
-        rows = list(data) if data else []
+
+        if response is not None and response.status_code >= 400:
+            response["Content-Type"] = "application/json; charset=utf-8"
+            return json.dumps(data, ensure_ascii=False, default=str).encode("utf-8")
+
+        rows = list(data) if isinstance(data, (list, tuple)) else []
 
         if response is not None and response.status_code == 200:
-            name = view.get_filename() or "export.xlsx"
-            response["Content-Disposition"] = f'attachment; filename="{name}"'
+            get_fn = getattr(view, "get_filename", None)
+            name = (get_fn() if callable(get_fn) else getattr(view, "filename", None)) or "export.xlsx"
+            response["Content-Disposition"] = build_content_disposition(name)
         if not rows or not isinstance(rows[0], dict):
             return b""
 

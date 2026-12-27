@@ -1,0 +1,326 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <title>پرسشنامه</title>
+</head>
+
+<body>
+
+<!-- =========================
+     Header
+========================= -->
+
+<div class="page-header">
+
+    {% if fanpaya_logo %}
+        <img class="logo" src="{{ fanpaya_logo }}" alt="Fanpaya">
+    {% endif %}
+
+    <h1>پرسشنامه</h1>
+
+    {% if pakimen_logo %}
+        <img class="logo" src="{{ pakimen_logo }}" alt="Pakimen">
+    {% endif %}
+
+</div>
+
+
+<!-- =========================
+     اطلاعات فردی
+========================= -->
+
+<div class="section">
+
+    <div class="section-heading">
+        اطلاعات فردی
+    </div>
+
+    <div class="info-grid">
+
+        <div class="info-item">
+            <span class="info-label">نام:</span>
+            <span class="info-value">
+                {{ submission.first_name|default:"-" }}
+            </span>
+        </div>
+
+        <div class="info-item">
+            <span class="info-label">نام خانوادگی:</span>
+            <span class="info-value">
+                {{ submission.last_name|default:"-" }}
+            </span>
+        </div>
+
+        <div class="info-item">
+            <span class="info-label">ایمیل:</span>
+            <span class="info-value ltr">
+                {{ submission.email|default:"-" }}
+            </span>
+        </div>
+
+        <div class="info-item">
+            <span class="info-label">شماره همراه:</span>
+            <span class="info-value ltr">
+                {{ submission.phone_number|default:"-" }}
+            </span>
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =========================
+     اطلاعات مرکز
+========================= -->
+
+<div class="section">
+
+    <div class="section-heading">
+        اطلاعات مرکز
+    </div>
+
+    <div class="info-grid">
+
+        <div class="info-item">
+            <span class="info-label">استان:</span>
+            <span class="info-value">
+                {{ submission.get_state_display|default:"-" }}
+            </span>
+        </div>
+
+        <div class="info-item">
+            <span class="info-label">نام مرکز:</span>
+            <span class="info-value">
+                {{ submission.center_name|default:"-" }}
+            </span>
+        </div>
+
+        <div class="info-item">
+            <span class="info-label">سمت شغلی:</span>
+            <span class="info-value">
+                {{ submission.job_position|default:"-" }}
+            </span>
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =========================
+     ارزیابی تجربه خدمات
+========================= -->
+
+<div class="section">
+
+    <div class="section-heading">
+        ارزیابی تجربه دریافت خدمات
+    </div>
+
+    <div class="section-body">
+
+        {% for item in questions %}
+
+        <div class="question">
+
+            <div class="q-row">
+
+                <div class="q-number">
+                    {{ item.number }}.
+                </div>
+
+                <div class="q-content">
+
+                    <div class="q-text">
+                        {{ item.question }}
+                    </div>
+
+                    <div class="answer">
+                        {{ item.answer|default:"-" }}
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+
+<!-- =========================
+     تجهیزات
+========================= -->
+
+<div class="section">
+
+    <div class="section-heading">
+        شناسایی سایر تجهیزات و نیازهای مجموعه
+    </div>
+
+    <div class="section-body">
+
+        <div class="intro-question">
+            علاوه بر دستگاه WBGT، چه تجهیزات دیگری برای اندازه گیری و پایش
+            عوامل زیان آور محیط کار در اختیار مجموعه شما قرار دارد؟
+        </div>
+
+        <table class="devices">
+
+            <thead>
+                <tr>
+                    <th>نام دستگاه</th>
+                    <th>تعداد</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for device in devices %}
+
+                <tr>
+                    <td>{{ device.device_name }}</td>
+                    <td class="count">{{ device.count }}</td>
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="2">
+                        موردی ثبت نشده است.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+
+<!-- =========================
+     برنامه‌ریزی آینده
+========================= -->
+
+<div class="section">
+
+    <div class="section-heading">
+        برنامه‌ریزی آینده
+    </div>
+
+    <div class="section-body">
+
+        {% for item in section4_questions %}
+
+        <div class="question">
+
+            <div class="q-row">
+
+                <div class="q-number">
+                    {{ item.number }}.
+                </div>
+
+                <div class="q-content">
+
+                    <div class="q-text">
+                        {{ item.question }}
+                    </div>
+
+                    {% if item.is_multiple %}
+
+                        {% if item.answer %}
+
+                            <div class="answer multiple-answer">
+
+                                <div class="answer-grid">
+
+                                    {% for answer in item.answer %}
+
+                                        <div class="answer-option">
+                                            {{ answer }}
+                                        </div>
+
+                                    {% endfor %}
+
+                                </div>
+
+                            </div>
+
+                        {% else %}
+
+                            <div class="answer">
+                                موردی انتخاب نشده است.
+                            </div>
+
+                        {% endif %}
+
+                    {% else %}
+
+                        <div class="answer">
+                            {{ item.answer|default:"-" }}
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+
+<!-- =========================
+     پیشنهادات
+========================= -->
+
+<div class="section">
+
+    <div class="section-heading">
+        پیشنهادات
+    </div>
+
+    <div class="section-body">
+
+        <div class="q-text">
+            چه پیشنهاد یا انتظاری برای بهبود خدمات
+            کالیبراسیون و تعمیر تجهیزات دارید؟
+        </div>
+
+        <div class="suggestions">
+            {{ submission.suggestions|default:"-" }}
+        </div>
+
+    </div>
+
+</div>
+
+<!--
+<div class="footer">
+    شناسه پرسشنامه: {{ submission.pk }}
+    &nbsp;&nbsp; | &nbsp;&nbsp;
+    تاریخ ثبت:
+    {{ submission.created_at|date:"Y/m/d H:i" }}
+    &nbsp;&nbsp; | &nbsp;&nbsp;
+</div> -->
+
+</body>
+</html>

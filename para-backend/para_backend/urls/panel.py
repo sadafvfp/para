@@ -26,6 +26,9 @@ urlpatterns = [
     path("auth/login/", CustomLoginView.as_view(), name="panel-login"),
     path("auth/logout/", LogoutView.as_view(), name="panel-logout"),
     path("accounts/", include("para_backend.apps.accounts.urls")),
+    path("aqms/", include("para_backend.apps.aqms.urls")),
+    path("survey/", include("para_backend.apps.survey.urls_panel")),
+    path("", include("para_backend.apps.api_panel.urls")),
     path("robots.txt", RobotsBlockView.as_view(), name="robots"),
 ]
 

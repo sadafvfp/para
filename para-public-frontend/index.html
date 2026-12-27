@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      ;(function () {
+        try {
+          var theme = localStorage.getItem('para-public-theme')
+          if (theme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark')
+          } else {
+            document.documentElement.setAttribute('data-theme', 'light')
+          }
+          var lang = localStorage.getItem('para-public-lang')
+          if (lang === 'en') {
+            document.documentElement.lang = 'en'
+            document.documentElement.dir = 'ltr'
+          } else {
+            document.documentElement.lang = 'fa'
+            document.documentElement.dir = 'rtl'
+          }
+        } catch (e) {}
+      })()
+    </script>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="پارا پایش - سامانه پایش کیفیت هوا، صوت، آب، هواشناسی و دودکش‌های صنعتی | Para Payesh Environmental Monitoring Platform"
+    />
+    <link rel="stylesheet" href="/fonts/vazirmatn.css" />
+    <title>پارا پایش | پردازش افزار رایانه امین</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

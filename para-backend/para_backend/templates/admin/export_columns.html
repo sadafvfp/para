@@ -1,0 +1,38 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div style="max-width: 720px; margin: 20px 0;">
+  <h2>Export {{ opts.verbose_name_plural|capfirst }} to Excel</h2>
+  <p>Select the columns to include for the <strong>{{ queryset.count }}</strong> selected record(s):</p>
+
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="{{ action_name }}">
+    <input type="hidden" name="apply" value="1">
+    {% for pk in selected_ids %}
+      <input type="hidden" name="_selected_action" value="{{ pk }}">
+    {% endfor %}
+
+    <div style="margin-bottom: 12px;">
+      <button type="button" class="button" onclick="document.querySelectorAll('input[name=columns]').forEach(c => c.checked = true);">Select All</button>
+      <button type="button" class="button" onclick="document.querySelectorAll('input[name=columns]').forEach(c => c.checked = false);">Select None</button>
+    </div>
+
+    <fieldset class="module aligned" style="padding: 12px 16px;">
+      {% for field_name, field_label in field_choices %}
+        <div style="margin: 6px 0;">
+          <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer;">
+            <input type="checkbox" name="columns" value="{{ field_name }}" {% if field_name in default_fields %}checked{% endif %}>
+            <span><strong>{{ field_label }}</strong> <code style="color:#666;">({{ field_name }})</code></span>
+          </label>
+        </div>
+      {% endfor %}
+    </fieldset>
+
+    <div class="submit-row" style="margin-top: 16px;">
+      <input type="submit" value="Download Excel (.xlsx)" class="default">
+      <a href="{{ request.path }}" class="button cancel-link">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

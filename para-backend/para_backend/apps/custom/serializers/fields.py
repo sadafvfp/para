@@ -25,23 +25,25 @@ class UsernameField(CharField):
         super().__init__(**kwargs)
 
     def to_internal_value(self, data):
-        data = data and data.lower()
+        if isinstance(data, str):
+            data = data.lower()
         return super().to_internal_value(data)
 
     def to_representation(self, value):
         value = super().to_representation(value)
-        return value and value.lower()
+        return value.lower() if isinstance(value, str) else value
 
 
 class EmailField(RestEmailField):
 
     def to_internal_value(self, data):
-        data = data and data.lower()
+        if isinstance(data, str):
+            data = data.lower()
         return super().to_internal_value(data)
 
     def to_representation(self, value):
         value = super().to_representation(value)
-        return value and value.lower()
+        return value.lower() if isinstance(value, str) else value
 
 
 class MobileNumberField(CharField):
@@ -66,12 +68,14 @@ class RoundedDateTimeField(DateTimeField):
         super().__init__(*args, **kwargs)
 
     def to_internal_value(self, value):
-        match_time_format(value, interval=self.interval)
-        return super().to_internal_value(value)
+        parsed = super().to_internal_value(value)
+        return match_time_format(parsed, interval=self.interval)
 
     def to_representation(self, value):
-        match_time_format(value, interval=self.interval)
-        return super().to_representation(value)
+        if value is None:
+            return None
+        rounded = match_time_format(value, interval=self.interval)
+        return super().to_representation(rounded)
 
 
 # class QueryParamDateTimeField(DateTimeField):

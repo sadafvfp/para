@@ -1,1 +1,1 @@
-from django.contrib.sites.models import Site
+"""Helper utilities for error_pages (without requiring django.contrib.sites)."""

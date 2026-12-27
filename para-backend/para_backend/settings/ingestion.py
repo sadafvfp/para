@@ -33,6 +33,8 @@ TEMPLATES[0]["OPTIONS"] = {
 }
 
 MIDDLEWARE = (
+    "para_backend.middleware.HealthCheckMiddleware",
+    "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     # Adds a few conveniences for perfectionists (i.e. URL rewriting)
     "django.middleware.common.CommonMiddleware",
@@ -92,20 +94,21 @@ if DEBUG:  # pragma: no cover
         }
     )
 
-# Django cors headers settings
-CORS_ORIGIN_ALLOW_ALL = get_env_var("CORS_ORIGIN_ALLOW_ALL", "False") == "True"
-
-# cors domains
-CORS_ORIGIN_WHITELIST = [
-    i for i in get_env_var("CORS_ORIGIN_WHITELIST", "").split(",") if i
+# Django CORS headers settings (v4+)
+CORS_ALLOW_ALL_ORIGINS = get_env_var("CORS_ORIGIN_ALLOW_ALL", "False") == "True"
+CORS_ALLOWED_ORIGINS = [
+    i.strip() for i in get_env_var("CORS_ORIGIN_WHITELIST", "").split(",") if i.strip()
 ]
-
-CORS_ORIGIN_REGEX_WHITELIST = [
-    i for i in get_env_var("CORS_ORIGIN_REGEX_WHITELIST", "").split(",") if i
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    i.strip()
+    for i in get_env_var("CORS_ORIGIN_REGEX_WHITELIST", "").split(",")
+    if i.strip()
 ]
-
-CORS_ALLOW_METHODS = [i for i in get_env_var("CORS_ALLOW_METHODS", "").split(",") if i]
-
+_cors_allow_methods = [
+    i.strip() for i in get_env_var("CORS_ALLOW_METHODS", "").split(",") if i.strip()
+]
+if _cors_allow_methods:
+    CORS_ALLOW_METHODS = _cors_allow_methods
 CORS_ALLOW_CREDENTIALS = get_env_var("CORS_ALLOW_CREDENTIALS", "True") == "True"
 
 

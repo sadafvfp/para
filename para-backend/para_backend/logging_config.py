@@ -51,6 +51,13 @@ _SENSITIVE_KEY_TOKENS = (
     "passwd",
     "secret",
     "cookie",
+    "aes_key",
+    "aes_iv",
+    "encryption_key",
+    "encryption_iv",
+    "encrypted_data",
+    "fernet",
+    "grant_type",
 )
 _INLINE_SECRET_RE = re.compile(
     r"(?i)\b(Api-Key|Bearer|Basic)\s+[A-Za-z0-9._\-+/=]+"

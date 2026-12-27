@@ -36,6 +36,7 @@ TEMPLATES[0]["OPTIONS"] = {
 X_FRAME_OPTIONS = "DENY"
 
 MIDDLEWARE = (
+    "para_backend.middleware.HealthCheckMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "para_backend.middleware.DisablePatchMiddleware",
@@ -64,6 +65,7 @@ INSTALLED_APPS += (
     # Project apps
     "para_backend.apps.custom",
     "para_backend.apps.aqi",
+    "para_backend.apps.api_panel",
 )
 
 
@@ -138,4 +140,19 @@ else:  # pragma: no cover
     RECAPTCHA_PRIVATE_KEY = get_env_var("RECAPTCHA_PRIVATE_KEY", "")
 
 SESSION_ENGINE = "django.contrib.sessions.backends.cache"
-SESSION_CACHE_ALIAS = "sessions"
+SESSION_CACHE_ALIAS = get_env_var("SESSION_CACHE_ALIAS", "sessions")
+
+# Isolated auth cookies and session keyspace for the panel backend so logging in/out
+# on `dashboard-api` never collides with or shares sessions with `back` (public API).
+SESSION_COOKIE_NAME = get_env_var("SESSION_COOKIE_NAME", "panel_sessionid")
+CSRF_COOKIE_NAME = get_env_var("CSRF_COOKIE_NAME", "panel_csrftoken")
+if not TEST:  # pragma: no cover
+    CACHES = {
+        **CACHES,
+        "sessions": {
+            **CACHES["sessions"],
+            "KEY_PREFIX": get_env_var(
+                "SESSION_CACHE_KEY_PREFIX", "panel_sess%s" % SITE_ID
+            ),
+        },
+    }

@@ -1,5 +1,6 @@
 from dj_rest_auth.views import LoginView
 from django.contrib.auth import update_session_auth_hash
+from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
@@ -40,12 +41,15 @@ from .services import UserService
 
 @method_decorator(ensure_csrf_cookie, name="dispatch")
 class CsrfTokenView(APIView):
-    """Issues a fresh CSRF cookie for SPA clients prior to login/logout."""
+    """Issues a fresh CSRF cookie and returns the token for SPA clients prior to login/logout."""
 
     permission_classes = [AllowAny]
 
     def get(self, request, *args, **kwargs):
-        return Response({"detail": "CSRF cookie set."}, status=status.HTTP_200_OK)
+        return Response(
+            {"detail": "CSRF cookie set.", "csrfToken": get_token(request)},
+            status=status.HTTP_200_OK,
+        )
 
 
 class AuthSessionView(APIView):
@@ -91,7 +95,20 @@ class CustomLoginView(LoginView):
                 blocked.retry_after_seconds, blocked.scope
             )
 
-        self.serializer = self.get_serializer(data=self.request.data)
+        payload = self.request.data.copy() if hasattr(self.request.data, "copy") else dict(self.request.data)
+        raw_username = payload.get("username")
+        if isinstance(raw_username, str) and raw_username.strip():
+            # Match case-insensitively against unique_user_username_ci so typing
+            # "Admin" resolves to stored "admin" seamlessly.
+            matched_username = (
+                User.objects.filter(username__iexact=raw_username.strip())
+                .values_list("username", flat=True)
+                .first()
+            )
+            if matched_username:
+                payload["username"] = matched_username
+
+        self.serializer = self.get_serializer(data=payload)
         if not self.serializer.is_valid():
             if login_rate_limit.is_auth_failure(self.serializer.errors):
                 limit_status = login_rate_limit.record_failures(ip, username_key)

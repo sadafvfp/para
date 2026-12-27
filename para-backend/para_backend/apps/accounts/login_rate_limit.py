@@ -197,6 +197,19 @@ def _fallback_get_state(logical_key: str) -> dict[str, float | int]:
 
 
 def _fallback_apply(logical_key: str, action: str) -> tuple[int, int, int]:
+    now = time.time()
+    # Periodically prune stale in-memory fallback entries to keep memory bounded
+    if len(_fallback_state) > 1000:
+        with _fallback_registry_lock:
+            stale = [
+                k
+                for k, st in list(_fallback_state.items())
+                if float(st.get("expires_at") or 0.0) <= now
+            ]
+            for k in stale:
+                _fallback_state.pop(k, None)
+                _fallback_locks.pop(k, None)
+
     lock = _fallback_lock(logical_key)
     with lock:
         if action == "clear":
@@ -204,7 +217,8 @@ def _fallback_apply(logical_key: str, action: str) -> tuple[int, int, int]:
             return 0, 0, MAX_FAILURES
 
         state = _fallback_get_state(logical_key)
-        now = time.time()
+        if float(state.get("expires_at") or 0.0) and float(state["expires_at"]) <= now:
+            state = {"failures": 0, "lockout_until": 0.0, "stage": 0}
 
         if state["lockout_until"] > now:
             retry = max(1, int(math.ceil(state["lockout_until"] - now)))
@@ -214,6 +228,7 @@ def _fallback_apply(logical_key: str, action: str) -> tuple[int, int, int]:
             return 0, 0, MAX_FAILURES - int(state["failures"])
 
         state["failures"] = int(state["failures"]) + 1
+        state["expires_at"] = now + _STATE_TTL
         if state["failures"] >= MAX_FAILURES:
             stage = int(state["stage"])
             duration = LOCKOUT_SECONDS[0] if stage < 1 else LOCKOUT_SECONDS[1]
@@ -245,18 +260,22 @@ def _run_script(scope: str, identifier: str, action: str) -> tuple[int, int, int
     )
 
     global _redis_script_sha
-    with _redis_script_lock:
-        if _redis_script_sha is None:
-            _redis_script_sha = redis_client.script_load(_LUA_SCRIPT)
-
     try:
-        result = redis_client.evalsha(_redis_script_sha, 1, key, *args)
-    except Exception:
         with _redis_script_lock:
-            _redis_script_sha = redis_client.script_load(_LUA_SCRIPT)
-        result = redis_client.evalsha(_redis_script_sha, 1, key, *args)
+            if _redis_script_sha is None:
+                _redis_script_sha = redis_client.script_load(_LUA_SCRIPT)
 
-    return _parse_script_result(result)
+        try:
+            result = redis_client.evalsha(_redis_script_sha, 1, key, *args)
+        except Exception:
+            with _redis_script_lock:
+                _redis_script_sha = redis_client.script_load(_LUA_SCRIPT)
+            result = redis_client.evalsha(_redis_script_sha, 1, key, *args)
+        return _parse_script_result(result)
+    except Exception:
+        # Redis temporarily unreachable -> degrade safely to process-local rate limit
+        # instead of crashing /auth/login/ with 500.
+        return _fallback_apply(logical_key, action)
 
 
 def _check_scope(scope: str, identifier: str) -> BlockStatus | None:

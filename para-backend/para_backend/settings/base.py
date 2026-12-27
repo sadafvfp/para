@@ -44,11 +44,14 @@ CELERY_ENABLE_UTC = True
 CELERY_TIMEZONE = "Asia/Tehran"
 
 _PARA_EXCHANGE = Exchange("para", type="direct")
+AQMS_CELERY_QUEUE = get_env_var("AQMS_CELERY_QUEUE", "aqms")
+
 CELERY_TASK_QUEUES = (
     Queue("default", _PARA_EXCHANGE, routing_key="default"),
     Queue("ingestion_db", _PARA_EXCHANGE, routing_key="ingestion_db"),
     Queue("ingestion_cagg", _PARA_EXCHANGE, routing_key="ingestion_cagg"),
     Queue("ingestion_ext_api", _PARA_EXCHANGE, routing_key="ingestion_ext_api"),
+    Queue(AQMS_CELERY_QUEUE, _PARA_EXCHANGE, routing_key=AQMS_CELERY_QUEUE),
 )
 
 CELERY_TASK_ROUTES = {
@@ -92,6 +95,30 @@ CELERY_TASK_ROUTES = {
         "queue": "ingestion_cagg",
         "routing_key": "ingestion_cagg",
     },
+    "para_backend.apps.aqms.tasks.discover_and_dispatch_aqms_submissions": {
+        "queue": AQMS_CELERY_QUEUE,
+        "routing_key": AQMS_CELERY_QUEUE,
+    },
+    "para_backend.apps.aqms.tasks.process_device_aqms_queue": {
+        "queue": AQMS_CELERY_QUEUE,
+        "routing_key": AQMS_CELERY_QUEUE,
+    },
+    "para_backend.apps.aqms.tasks.sweep_aqms_recovery_queue": {
+        "queue": AQMS_CELERY_QUEUE,
+        "routing_key": AQMS_CELERY_QUEUE,
+    },
+    "para_backend.apps.aqms.tasks.recheck_aqms_credentials": {
+        "queue": AQMS_CELERY_QUEUE,
+        "routing_key": AQMS_CELERY_QUEUE,
+    },
+    "para_backend.apps.aqms.tasks.scrape_aqms_measurements": {
+        "queue": AQMS_CELERY_QUEUE,
+        "routing_key": AQMS_CELERY_QUEUE,
+    },
+    "para_backend.apps.aqms.tasks.prune_aqms_logs": {
+        "queue": AQMS_CELERY_QUEUE,
+        "routing_key": AQMS_CELERY_QUEUE,
+    },
 }
 
 CELERY_BEAT_SCHEDULE = {
@@ -119,11 +146,37 @@ CELERY_BEAT_SCHEDULE = {
         "task": "para_backend.apps.device.tasks.sync_latest_daily_temperature",
         "schedule": crontab(hour=0, minute=6),
     },
+    "aqms-discover-and-dispatch-hourly": {
+        "task": "para_backend.apps.aqms.tasks.discover_and_dispatch_aqms_submissions",
+        "schedule": crontab(minute=5),
+    },
+    "aqms-sweep-recovery-queue": {
+        "task": "para_backend.apps.aqms.tasks.sweep_aqms_recovery_queue",
+        "schedule": crontab(minute="*/10"),
+    },
+    "aqms-recheck-credentials": {
+        "task": "para_backend.apps.aqms.tasks.recheck_aqms_credentials",
+        "schedule": crontab(minute="*/15"),
+    },
+    "aqms-scrape-measurements-hourly": {
+        "task": "para_backend.apps.aqms.tasks.scrape_aqms_measurements",
+        "schedule": crontab(minute=15),
+    },
+    "aqms-prune-logs-daily": {
+        "task": "para_backend.apps.aqms.tasks.prune_aqms_logs",
+        "schedule": crontab(hour=3, minute=30),
+    },
 }
 
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_WORKER_HIJACK_ROOT_LOGGER = False
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_WORKER_SEND_TASK_EVENTS = (
+    get_env_var("CELERY_WORKER_SEND_TASK_EVENTS", "True") == "True"
+)
+CELERY_TASK_SEND_SENT_EVENT = (
+    get_env_var("CELERY_TASK_SEND_SENT_EVENT", "True") == "True"
+)
 CELERY_TASK_ACKS_LATE = True
 CELERY_TASK_REJECT_ON_WORKER_LOST = True
 CELERY_TASK_SOFT_TIME_LIMIT = int(get_env_var("CELERY_TASK_SOFT_TIME_LIMIT", 120))
@@ -185,7 +238,7 @@ ALLOWED_HOSTS = get_env_var("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
 
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.postgresql_psycopg2",
+        "ENGINE": "django.db.backends.postgresql",
         "NAME": get_env_var("DEFAULT_DB_NAME", "para"),
         "USER": get_env_var("DEFAULT_DB_USER", "postgres"),
         "PASSWORD": get_env_var(
@@ -232,10 +285,6 @@ LANGUAGE_COOKIE_SECURE = get_env_var("LANGUAGE_COOKIE_SECURE", "False") == "True
 SITE_ID = int(get_env_var("SITE_ID", 1))
 
 SITE_URL = get_env_var("SITE_URL", "http://127.0.0.1/")
-
-# If you set this to False, Django will not format dates, numbers and
-# calendars according to the current locale.
-USE_L10N = False
 
 # If you set this to False, Django will not use timezone-aware datetimes.
 USE_TZ = True
@@ -321,18 +370,14 @@ APPEND_SLASH = get_env_var("APPEND_SLASH", "True") == "True"
 # https://docs.djangoproject.com/en/dev/ref/settings/#std:setting-PREPEND_WWW
 PREPEND_WWW = get_env_var("PREPEND_WWW", "False") == "True"
 
-# A boolean that specifies whether to output the ETag header.
-# https://docs.djangoproject.com/en/dev/ref/settings/#std:setting-USE_ETAGS
-USE_ETAGS = True
-
 MIDDLEWARE = (
+    "para_backend.middleware.HealthCheckMiddleware",
     "django.middleware.security.SecurityMiddleware",
     # Adds a few conveniences for perfectionists (i.e. URL rewriting)
     "django.middleware.common.CommonMiddleware",
 )
 
 # Security Settings
-SECURE_BROWSER_XSS_FILTER = get_env_var("SECURE_BROWSER_XSS_FILTER", "True") == "True"
 SECURE_CONTENT_TYPE_NOSNIFF = (
     get_env_var("SECURE_CONTENT_TYPE_NOSNIFF", "True") == "True"
 )
@@ -354,6 +399,9 @@ if get_env_var("SECURE_PROXY_SSL_HEADER", "False") == "True":  # pragma: no cove
 
 REDIS_CACHE_URL = get_env_var("REDIS_URL", "redis://127.0.0.1:6379/0")
 
+_MEMCACHED_URL = get_env_var("MEMCACHED_URL")
+_SESSION_REDIS_URL = get_env_var("SESSION_REDIS_URL", "redis://127.0.0.1:6379/1")
+
 if TEST:
     CACHES = {
         "default": {
@@ -366,6 +414,25 @@ if TEST:
         },
     }
 else:  # pragma: no cover
+    _session_cache_key_prefix = get_env_var(
+        "SESSION_CACHE_KEY_PREFIX", "sess%s" % SITE_ID
+    )
+    _sessions_cache = (
+        {
+            "BACKEND": "django.core.cache.backends.memcached.PyMemcacheCache",
+            "LOCATION": _MEMCACHED_URL,
+            "KEY_PREFIX": _session_cache_key_prefix,
+        }
+        if _MEMCACHED_URL
+        else {
+            "BACKEND": "django_redis.cache.RedisCache",
+            "LOCATION": _SESSION_REDIS_URL,
+            "KEY_PREFIX": _session_cache_key_prefix,
+            "OPTIONS": {
+                "CLIENT_CLASS": "django_redis.client.DefaultClient",
+            },
+        }
+    )
     CACHES = {
         "default": {
             "BACKEND": "django_redis.cache.RedisCache",
@@ -376,10 +443,7 @@ else:  # pragma: no cover
                 "IGNORE_EXCEPTIONS": True,
             },
         },
-        "sessions": {
-            "BACKEND": "django.core.cache.backends.memcached.PyMemcacheCache",
-            "LOCATION": get_env_var("MEMCACHED_URL", "127.0.0.1:11211"),
-        },
+        "sessions": _sessions_cache,
     }
 
 CACHE_MIDDLEWARE_ALIAS = "default"
@@ -444,6 +508,8 @@ INSTALLED_APPS = (
     "para_backend.apps.accounts",
     "para_backend.apps.device",
     "para_backend.apps.mytimescale",
+    "para_backend.apps.aqms",
+    "para_backend.apps.survey",
     "para_backend.apps.error_pages",
     # "django.contrib.sites",
     # Include app here if you use custom User
@@ -500,12 +566,9 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 CSRF_FAILURE_VIEW = "para_backend.apps.error_pages.views.csrf_failure"
 
-# Controls where Django stores session data.
+# Controls where Django stores session data (backed by CACHES[SESSION_CACHE_ALIAS]).
 SESSION_ENGINE = "django.contrib.sessions.backends.cache"
-SESSION_CACHE_ALIAS = get_env_var("SESSION_CACHE_ALIAS", "default")
-# redis://[:password@]host[:port][/db-number][?option=value]
-# unix://[:password]@/path/to/socket.sock[?option=value]
-SESSION_REDIS = {"url": get_env_var("SESSION_REDIS_URL", "redis://localhost:6379/1")}
+SESSION_CACHE_ALIAS = get_env_var("SESSION_CACHE_ALIAS", "sessions")
 
 SESSION_COOKIE_AGE = int(
     get_env_var("SESSION_COOKIE_AGE", 2 * 24 * 60 * 60)
@@ -612,3 +675,58 @@ ENABLE_DJANGO_ADMIN = (
     get_env_var("ENABLE_DJANGO_ADMIN", "True" if (DEBUG or TEST) else "False")
     == "True"
 )
+
+# -----------------------------------------------------------------------------
+# AQMS Integration Settings (Outbound Submission + Inbound Scraping)
+# -----------------------------------------------------------------------------
+# Primary Fernet master key for encrypting recoverable AQMS credentials at rest.
+# Generate with: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+AQMS_ENCRYPTION_KEY = get_env_var("AQMS_ENCRYPTION_KEY", "")
+# Comma- or whitespace-separated previous Fernet keys for zero-downtime key rotation.
+AQMS_ENCRYPTION_KEY_FALLBACKS = [
+    k.strip()
+    for k in get_env_var("AQMS_ENCRYPTION_KEY_FALLBACKS", "").replace(",", " ").split()
+    if k.strip()
+]
+
+AQMS_LOGIN_URL = get_env_var(
+    "AQMS_LOGIN_URL", "https://aqms.doe.ir/Service/v1/login/"
+)
+AQMS_INSERT_URL = get_env_var(
+    "AQMS_INSERT_URL", "https://aqms.doe.ir/Service/api/v2/GasHourly/Insert"
+)
+AQMS_SCRAPE_BASE_URL = get_env_var("AQMS_SCRAPE_BASE_URL", "https://aqms.doe.ir")
+AQMS_VERIFY_SSL = get_env_var("AQMS_VERIFY_SSL", "True") == "True"
+
+AQMS_CONNECT_TIMEOUT = int(get_env_var("AQMS_CONNECT_TIMEOUT", 10))
+AQMS_READ_TIMEOUT = int(get_env_var("AQMS_READ_TIMEOUT", 40))
+AQMS_AUTH_TIMEOUT = int(get_env_var("AQMS_AUTH_TIMEOUT", 30))
+AQMS_SCRAPE_TIMEOUT = int(get_env_var("AQMS_SCRAPE_TIMEOUT", 30))
+
+AQMS_EXPIRY_WARNING_DAYS = int(get_env_var("AQMS_EXPIRY_WARNING_DAYS", 14))
+AQMS_DEFAULT_BATCH_SIZE = int(get_env_var("AQMS_DEFAULT_BATCH_SIZE", 24))
+AQMS_MAX_BATCHES_PER_RUN = int(get_env_var("AQMS_MAX_BATCHES_PER_RUN", 10))
+AQMS_AUTH_RECHECK_INTERVAL_MINUTES = int(
+    get_env_var("AQMS_AUTH_RECHECK_INTERVAL_MINUTES", 60)
+)
+AQMS_AUTH_RECHECK_MAX_INTERVAL_MINUTES = int(
+    get_env_var("AQMS_AUTH_RECHECK_MAX_INTERVAL_MINUTES", 360)
+)
+AQMS_AUTH_LOG_RETENTION_DAYS = int(get_env_var("AQMS_AUTH_LOG_RETENTION_DAYS", 90))
+AQMS_SUBMISSION_LOG_RETENTION_DAYS = int(
+    get_env_var("AQMS_SUBMISSION_LOG_RETENTION_DAYS", 90)
+)
+AQMS_SCRAPE_LOG_RETENTION_DAYS = int(get_env_var("AQMS_SCRAPE_LOG_RETENTION_DAYS", 30))
+AQMS_SCRAPE_LOOKBACK_HOURS = int(get_env_var("AQMS_SCRAPE_LOOKBACK_HOURS", 3))
+AQMS_WAITING_DATA_GRACE_HOURS = int(get_env_var("AQMS_WAITING_DATA_GRACE_HOURS", 24))
+AQMS_IN_FLIGHT_STALE_MINUTES = int(get_env_var("AQMS_IN_FLIGHT_STALE_MINUTES", 10))
+AQMS_MAX_AUTO_DISCOVERY_DAYS = int(get_env_var("AQMS_MAX_AUTO_DISCOVERY_DAYS", 30))
+
+# Optional per-pollutant scaling multipliers (e.g. {"CO": 0.001} if CO ppb -> ppm is ever required).
+AQMS_POLLUTANT_SCALE_FACTORS = {}
+
+# External Shiraz SARV source for non-local Shiraz AQMS stations
+SHIRAZ_SARV_BASE_URL = get_env_var("SHIRAZ_SARV_BASE_URL", "https://back.shiraz.ir/sarv")
+SHIRAZ_SARV_API_TOKEN = get_env_var("SHIRAZ_SARV_API_TOKEN", "")
+SHIRAZ_SARV_TIMEOUT = int(get_env_var("SHIRAZ_SARV_TIMEOUT", 15))
+SHIRAZ_SARV_VERIFY_SSL = get_env_var("SHIRAZ_SARV_VERIFY_SSL", "True") == "True"

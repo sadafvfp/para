@@ -1,83 +1,77 @@
 # ingestion/docker-compose.yml
 # Deploy independently: cd ingestion && docker compose up -d
-# Bump IMAGE_TAG in .env when this mode has a new release.
+# Bump IMAGE_TAG in this stack's .env when ingestion/worker/AQMS code changes.
+# Ensure `./logs` on the host is writable by UID:GID 1000:1000 (matching Dockerfile.prod APP_UID/APP_GID).
 
-x-image: &image api-para:${IMAGE_TAG}
+name: para-ingestion
 
-x-host-db: &host-db
+x-image: &image api-para:${IMAGE_TAG:?IMAGE_TAG is required}
+
+x-common: &common
+  image: *image
   extra_hosts:
     - "host.docker.internal:host-gateway"
+  env_file:
+    - ${ENV_FILE:-.env}
+  volumes:
+    - ./logs:/app/logs
+  networks:
+    - app-shared-network
+  restart: unless-stopped
+  init: true
 
 services:
   api-ingestion:
-    image: *image
+    <<: *common
     container_name: api-ingestion
-    <<: *host-db
     command: >
       gunicorn para_backend.wsgi:application
       -w 2 -k gthread --threads 4
       --timeout 120 --keep-alive 5 --graceful-timeout 30
+      --access-logfile - --error-logfile -
       -b 0.0.0.0:8000
     environment:
       - DJANGO_SETTINGS_MODULE=para_backend.settings.ingestion
       - PARA_BACKEND_LOG_DIR=/app/logs
       - PARA_BACKEND_LOG_SERVICE=api_ingestion
-    env_file:
-      - .env
     ports:
-      - "8006:8000"
-    volumes:
-      - ./logs:/app/logs
-    networks:
-      - app-shared-network
-    restart: always
+      - "${INGESTION_BIND_IP:-127.0.0.1}:8006:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health/"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     cpus: 1.2
     mem_limit: 1g
 
   worker-ingestion-db:
-    image: *image
+    <<: *common
     container_name: worker-ingestion-db
-    <<: *host-db
     # Use prefork (not gevent) for psycopg2 DB writes to avoid blocking/corrupting connections.
     command: celery -A para_backend worker -Q ingestion_db --pool=prefork --concurrency=4 --loglevel=info
     environment:
       - DJANGO_SETTINGS_MODULE=para_backend.settings.worker
       - PARA_BACKEND_LOG_DIR=/app/logs
       - PARA_BACKEND_LOG_SERVICE=worker_ingestion_db
-    env_file:
-      - .env
-    volumes:
-      - ./logs:/app/logs
-    networks:
-      - app-shared-network
-    restart: always
     cpus: 0.6
     mem_limit: 512m
 
   worker-ingestion-cagg:
-    image: *image
+    <<: *common
     container_name: worker-ingestion-cagg
-    <<: *host-db
     # Isolated low-concurrency worker so CAGG refreshes never starve online DB writes.
     command: celery -A para_backend worker -Q ingestion_cagg --pool=prefork --concurrency=2 --loglevel=info
     environment:
       - DJANGO_SETTINGS_MODULE=para_backend.settings.worker
       - PARA_BACKEND_LOG_DIR=/app/logs
       - PARA_BACKEND_LOG_SERVICE=worker_ingestion_cagg
-    env_file:
-      - .env
-    volumes:
-      - ./logs:/app/logs
-    networks:
-      - app-shared-network
-    restart: always
     cpus: 0.4
     mem_limit: 512m
 
   worker-ingestion-api:
-    image: *image
+    <<: *common
     container_name: worker-ingestion-api
-    <<: *host-db
     # Use threads (not gevent): requests & psycopg2 both release the GIL cleanly
     # during I/O without blocking an event loop or requiring psycogreen.
     command: celery -A para_backend worker -Q ingestion_ext_api --pool=threads --concurrency=20 --loglevel=info
@@ -85,35 +79,32 @@ services:
       - DJANGO_SETTINGS_MODULE=para_backend.settings.worker
       - PARA_BACKEND_LOG_DIR=/app/logs
       - PARA_BACKEND_LOG_SERVICE=worker_ingestion_api
-    env_file:
-      - .env
-    volumes:
-      - ./logs:/app/logs
-    networks:
-      - app-shared-network
-    restart: always
     cpus: 0.4
     mem_limit: 512m
 
-  # Single project-wide scheduler lives here since the periodic external
-  # pull/push jobs are ingestion's domain. Only ONE beat container in the
-  # entire stack (across all three mode files) - never run a second one.
+  worker-aqms:
+    <<: *common
+    container_name: worker-aqms
+    # Dedicated threaded worker (exclusive consumer of the `aqms` queue) so slow AQMS outbound
+    # batches/scrapes (30-40s timeouts) never starve real-time municipality forwarding.
+    command: celery -A para_backend worker -Q aqms --pool=threads --concurrency=10 --loglevel=info
+    environment:
+      - DJANGO_SETTINGS_MODULE=para_backend.settings.worker
+      - PARA_BACKEND_LOG_DIR=/app/logs
+      - PARA_BACKEND_LOG_SERVICE=worker_aqms
+    cpus: 0.4
+    mem_limit: 512m
+
+  # Single project-wide scheduler lives here since periodic ingestion/AQMS jobs
+  # are ingestion's domain. Only ONE beat container in the entire deployment.
   celery-beat:
-    image: *image
+    <<: *common
     container_name: celery-beat
-    <<: *host-db
     command: celery -A para_backend beat --scheduler django_celery_beat.schedulers:DatabaseScheduler --loglevel=info
     environment:
       - DJANGO_SETTINGS_MODULE=para_backend.settings.worker
       - PARA_BACKEND_LOG_DIR=/app/logs
       - PARA_BACKEND_LOG_SERVICE=celery_beat
-    env_file:
-      - .env
-    volumes:
-      - ./logs:/app/logs
-    networks:
-      - app-shared-network
-    restart: always
     cpus: 0.1
     mem_limit: 150m
 

@@ -33,6 +33,7 @@ TEMPLATES[0]["OPTIONS"] = {
 }
 
 MIDDLEWARE = (
+    "para_backend.middleware.HealthCheckMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "para_backend.middleware.DisablePatchMiddleware",
@@ -51,14 +52,14 @@ MIDDLEWARE = (
 
 INSTALLED_APPS += (
     # Internal django apps
-    "rest_framework",
+    "django.contrib.sessions",
+    "django.contrib.messages",
     # Third party apps
+    "rest_framework",
     "corsheaders",
-    # "django_contrib.amp",
     # Project apps
     "para_backend.apps.custom",
     "para_backend.apps.aqi",
-    # "catalog.sitemaps",
 )
 
 
@@ -198,4 +199,21 @@ GTM_CONFIG_CACHE_TIMEOUT = int(
 AMP_CONFIG_CORS_ORIGIN_WHITELIST = [
     i for i in get_env_var("AMP_CONFIG_CORS_ORIGIN_WHITELIST", "").split(",") if i
 ]
-SESSION_CACHE_ALIAS = "sessions"
+
+SESSION_ENGINE = "django.contrib.sessions.backends.cache"
+SESSION_CACHE_ALIAS = get_env_var("SESSION_CACHE_ALIAS", "sessions")
+
+# Isolated auth cookies and session keyspace for the public API so logging in/out
+# on `back` never collides with or shares sessions with `dashboard-api` (panel).
+SESSION_COOKIE_NAME = get_env_var("SESSION_COOKIE_NAME", "public_sessionid")
+CSRF_COOKIE_NAME = get_env_var("CSRF_COOKIE_NAME", "public_csrftoken")
+if not TEST:  # pragma: no cover
+    CACHES = {
+        **CACHES,
+        "sessions": {
+            **CACHES["sessions"],
+            "KEY_PREFIX": get_env_var(
+                "SESSION_CACHE_KEY_PREFIX", "public_sess%s" % SITE_ID
+            ),
+        },
+    }

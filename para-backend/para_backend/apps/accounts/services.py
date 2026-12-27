@@ -124,10 +124,10 @@ class UserService(object):
         user = UserService.get_user_by_uuid(user_uuid)
 
         if user and user.is_active:
-            if user.is_verified:
+            if user.is_mobile_verified:
                 raise UserAlreadyVerified
-            user.is_verified = True
-            user.save()
+            user.is_mobile_verified = True
+            user.save(update_fields=["is_mobile_verified"])
             return user
         return None
 

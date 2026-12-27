@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from .models import (
     Device,
+    LatestData,
     MunicipalityAlertConfig,
     MunicipalityAlertState,
     OfflineAlertConfig,
@@ -23,23 +24,32 @@ from .offline_monitoring import OfflineDeviceService, _format_duration
 
 def export_as_excel(modeladmin, request, queryset):
     model = modeladmin.model
+    field_labels = {f.name: str(f.verbose_name) for f in model._meta.fields}
+    allowed_fields = set(field_labels.keys())
+
     if "apply" in request.POST:
-        selected_fields = request.POST.getlist("columns")
+        selected_fields = [
+            f for f in request.POST.getlist("columns") if f in allowed_fields
+        ]
+        if not selected_fields:
+            selected_fields = list(field_labels.keys())
+
         output = BytesIO()
         workbook = xlsxwriter.Workbook(output, {"in_memory": True})
-        worksheet = workbook.add_worksheet()
+        worksheet = workbook.add_worksheet(model._meta.model_name[:31])
 
         header_format = workbook.add_format({"bold": True, "bg_color": "#D9E1F2"})
-        field_labels = {f.name: str(f.verbose_name) for f in model._meta.fields}
-
         for col_idx, field in enumerate(selected_fields):
-            label = field_labels.get(field, field)
-            worksheet.write(0, col_idx, label, header_format)
+            worksheet.write(0, col_idx, field_labels.get(field, field), header_format)
 
         for row_idx, obj in enumerate(queryset, start=1):
             for col_idx, field in enumerate(selected_fields):
                 value = getattr(obj, field, "")
-                worksheet.write(row_idx, col_idx, str(value))
+                worksheet.write(row_idx, col_idx, "" if value is None else str(value))
+
+        worksheet.freeze_panes(1, 0)
+        if selected_fields:
+            worksheet.autofilter(0, 0, queryset.count(), len(selected_fields) - 1)
 
         workbook.close()
         output.seek(0)
@@ -48,18 +58,28 @@ def export_as_excel(modeladmin, request, queryset):
             output.read(),
             content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         )
-        response["Content-Disposition"] = 'attachment; filename="export.xlsx"'
+        response["Content-Disposition"] = (
+            f'attachment; filename="{model._meta.model_name}_export.xlsx"'
+        )
         return response
 
-    all_fields = [f.name for f in modeladmin.model._meta.fields]
+    field_choices = [(f.name, str(f.verbose_name)) for f in model._meta.fields]
+    default_fields = getattr(
+        modeladmin, "export_default_fields", [f.name for f in model._meta.fields]
+    )
+    selected_ids = request.POST.getlist(admin.helpers.ACTION_CHECKBOX_NAME)
     return TemplateResponse(
         request,
         "admin/export_columns.html",
         {
+            **modeladmin.admin_site.each_context(request),
             "queryset": queryset,
-            "fields": all_fields,
+            "fields": [f[0] for f in field_choices],
+            "field_choices": field_choices,
+            "default_fields": set(default_fields),
+            "selected_ids": selected_ids,
             "action_name": "export_as_excel",
-            "opts": modeladmin.model._meta,
+            "opts": model._meta,
         },
     )
 
@@ -458,8 +478,32 @@ class StationAccessGrantAdmin(admin.ModelAdmin):
         super().save_model(request, obj, form, change)
 
 
+class LatestDataAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "device",
+        "sub_device",
+        "status",
+        "granularity",
+        "created_datetime",
+    )
+    list_filter = ("status", "granularity", "device__category", "device__device_type")
+    search_fields = (
+        "device__device_type",
+        "device__device_id",
+        "device__station_name",
+        "sub_device__device_type",
+    )
+    raw_id_fields = ("device", "sub_device")
+    readonly_fields = ("created_datetime", "data")
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("device", "sub_device")
+
+
 admin.site.register(Device, DeviceModelAdmin)
 admin.site.register(SubDevice, SubDeviceModelAdmin)
+admin.site.register(LatestData, LatestDataAdmin)
 admin.site.register(StationAccessGrant, StationAccessGrantAdmin)
 admin.site.register(OfflineDevice, OfflineDeviceAdmin)
 admin.site.register(OfflineAlertConfig, OfflineAlertConfigAdmin)

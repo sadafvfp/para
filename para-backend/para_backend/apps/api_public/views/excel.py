@@ -6,6 +6,7 @@ from ..serializers.excel import (
     PublicKitExcelSerializer,
     PublicMultiGasExcelSerializer,
     PublicOSPLC1ExcelSerializer,
+    PublicSATAConcentrationExcelSerializer,
     PublicSoundExcelSerializer,
     PublicStackExcelSerializer,
     PublicWaterExcelSerializer,
@@ -85,6 +86,8 @@ class CategoryExcelOnlineListAPIView(
     def get_serializer_class(self):
         dev = self.device_info
         if dev is None or dev.category == DeviceCategory.AIR:
+            if dev is not None and dev.device_type == DeviceType.SATA:
+                return PublicSATAConcentrationExcelSerializer
             return PublicAirConcentrationExcelSerializer
         if dev.category == DeviceCategory.SOUND:
             if dev.device_type == DeviceType.OSPLC1:
@@ -103,9 +106,19 @@ class CategoryExcelOnlineListAPIView(
 class AirExcelOnlineListAPIView(ExcelExportBaseMixin, AirHistoryOnlineListAPIView):
     serializer_class = PublicAirConcentrationExcelSerializer
 
+    def get_serializer_class(self):
+        if self.device_info and self.device_info.device_type == DeviceType.SATA:
+            return PublicSATAConcentrationExcelSerializer
+        return self.serializer_class
+
 
 class AirExcelHourlyListAPIView(ExcelExportBaseMixin, AirHistoryHourlyListAPIView):
     serializer_class = PublicAirConcentrationExcelSerializer
+
+    def get_serializer_class(self):
+        if self.device_info and self.device_info.device_type == DeviceType.SATA:
+            return PublicSATAConcentrationExcelSerializer
+        return self.serializer_class
 
 
 class AirExcelDailyListAPIView(AirAQIExcelMixin, AirHistoryDailyListAPIView):

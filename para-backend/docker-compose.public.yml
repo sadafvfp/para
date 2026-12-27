@@ -1,75 +1,50 @@
 # public/docker-compose.yml
 # Deploy independently: cd public && docker compose up -d
-# Bump IMAGE_TAG in .env when this mode has a new release.
+# Bump IMAGE_TAG in this stack's .env when public API/export/survey apps change (ingestion stays untouched).
+# Ensure `./logs` on the host is writable by UID:GID 1000:1000 (matching Dockerfile.prod APP_UID/APP_GID).
+#
+# Note on Celery workers:
+# - Public Excel exports currently run synchronously via DRF `FastXLSXRenderer` inside `api-public`,
+#   and no tasks route to the `default` queue.
+# - If public later adds async background/export jobs, route them to dedicated `public` / `public_excel`
+#   queues and add dedicated workers here (never subscribe multiple independently deployed stacks to `default`).
 
-x-image: &image api-para:${IMAGE_TAG}
+name: para-public
 
-x-host-db: &host-db
-  extra_hosts:
-    - "host.docker.internal:host-gateway"
+x-image: &image api-para:${IMAGE_TAG:?IMAGE_TAG is required}
 
 services:
   api-public:
     image: *image
     container_name: api-public
-    <<: *host-db
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     command: >
-      gunicorn config.wsgi:application
+      gunicorn para_backend.wsgi:application
       -w 2 -k gthread --threads 4
       --timeout 120 --keep-alive 5 --graceful-timeout 30
+      --access-logfile - --error-logfile -
       -b 0.0.0.0:8000
     environment:
-      - DJANGO_SETTINGS_MODULE=config.settings.public
+      - DJANGO_SETTINGS_MODULE=para_backend.settings.api
       - PARA_BACKEND_LOG_DIR=/app/logs
       - PARA_BACKEND_LOG_SERVICE=api_public
     env_file:
-      - .env
+      - ${ENV_FILE:-.env}
     ports:
-      - "8007:8000"
+      - "${PUBLIC_BIND_IP:-127.0.0.1}:8007:8000"
     volumes:
       - ./logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health/"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     networks:
       - app-shared-network
-    restart: always
-    cpus: 0.8
-    mem_limit: 768m
-
-  worker-public:
-    image: *image
-    container_name: worker-public
-    <<: *host-db
-    command: celery -A config worker -Q public_login --pool=gevent --concurrency=15 --loglevel=info
-    environment:
-      - DJANGO_SETTINGS_MODULE=config.settings.public
-      - PARA_BACKEND_LOG_DIR=/app/logs
-      - PARA_BACKEND_LOG_SERVICE=worker_public
-    env_file:
-      - .env
-    volumes:
-      - ./logs:/app/logs
-    networks:
-      - app-shared-network
-    restart: always
-    cpus: 0.4
-    mem_limit: 512m
-
-  worker-public-excel:
-    image: *image
-    container_name: worker-public-excel
-    <<: *host-db
-    # CPU-heavy (openpyxl/pandas) - real processes, low concurrency, not gevent.
-    command: celery -A config worker -Q public_excel --pool=prefork --concurrency=2 --loglevel=info
-    environment:
-      - DJANGO_SETTINGS_MODULE=config.settings.public
-      - PARA_BACKEND_LOG_DIR=/app/logs
-      - PARA_BACKEND_LOG_SERVICE=worker_public_excel
-    env_file:
-      - .env
-    volumes:
-      - ./logs:/app/logs
-    networks:
-      - app-shared-network
-    restart: always
+    restart: unless-stopped
+    init: true
     cpus: 0.8
     mem_limit: 768m
 

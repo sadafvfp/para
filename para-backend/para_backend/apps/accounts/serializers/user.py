@@ -271,6 +271,8 @@ class UserProfileUpdateSerializer(serializers.ModelSerializer):
     )
     email = serializers.EmailField(required=False, allow_blank=True)
     is_superuser = serializers.BooleanField()
+    is_staff = serializers.BooleanField(required=False)
+    is_mobile_verified = serializers.BooleanField(required=False)
     is_active = serializers.BooleanField(required=False)
     access = UserAccessInputSerializer(required=False, write_only=True)
 
@@ -284,6 +286,8 @@ class UserProfileUpdateSerializer(serializers.ModelSerializer):
             "email",
             "mobile_number",
             "is_superuser",
+            "is_staff",
+            "is_mobile_verified",
             "is_active",
             "access",
         )
@@ -297,9 +301,19 @@ class UserProfileUpdateSerializer(serializers.ModelSerializer):
 
         instance.username = validated_data["username"]
         instance.is_superuser = is_superuser
-        instance.is_staff = is_superuser
+        if "is_staff" in validated_data:
+            instance.is_staff = bool(validated_data["is_staff"]) or is_superuser
+        elif is_superuser:
+            instance.is_staff = True
 
-        for optional_field in ("first_name", "last_name", "email", "mobile_number", "is_active"):
+        for optional_field in (
+            "first_name",
+            "last_name",
+            "email",
+            "mobile_number",
+            "is_mobile_verified",
+            "is_active",
+        ):
             if optional_field in validated_data:
                 val = validated_data[optional_field]
                 if optional_field == "mobile_number" and val == "":
@@ -366,6 +380,8 @@ class AdminUserSerializer(serializers.ModelSerializer):
         write_only=True, style={"input_type": "password"}
     )
     is_superuser = serializers.BooleanField()
+    is_staff = serializers.BooleanField(required=False)
+    is_mobile_verified = serializers.BooleanField(required=False, default=False)
     is_active = serializers.BooleanField(default=True)
     access = UserAccessInputSerializer(required=False, write_only=True)
 
@@ -381,6 +397,8 @@ class AdminUserSerializer(serializers.ModelSerializer):
             "password",
             "re_password",
             "is_superuser",
+            "is_staff",
+            "is_mobile_verified",
             "is_active",
             "access",
         )
@@ -413,6 +431,8 @@ class AdminUserSerializer(serializers.ModelSerializer):
         validated_data.pop("re_password")
         access_data = validated_data.pop("access", None)
         is_superuser = validated_data["is_superuser"]
+        is_staff = bool(validated_data.get("is_staff", is_superuser)) or is_superuser
+        is_mobile_verified = bool(validated_data.get("is_mobile_verified", False))
         is_active = validated_data.get("is_active", True)
         mobile_val = validated_data.get("mobile_number") or None
 
@@ -423,7 +443,8 @@ class AdminUserSerializer(serializers.ModelSerializer):
             email=validated_data.get("email", ""),
             mobile_number=mobile_val,
             is_superuser=is_superuser,
-            is_staff=is_superuser,
+            is_staff=is_staff,
+            is_mobile_verified=is_mobile_verified,
             is_active=is_active,
         )
         user.set_password(password)

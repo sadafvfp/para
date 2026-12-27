@@ -1,6 +1,6 @@
 from datetime import timedelta
+import re
 
-import nh3
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
@@ -8,6 +8,8 @@ from rest_framework.validators import UniqueTogetherValidator
 
 from para_backend.apps.device.models import Device
 from para_backend.apps.custom.serializers.fields import PersianDateTimeField
+
+_HTML_TAG_RE = re.compile(r"<[^>]+>")
 
 
 class DeviceInfoSerializer(serializers.ModelSerializer):
@@ -46,7 +48,7 @@ class DeviceInfoSerializer(serializers.ModelSerializer):
 
     def _reject_html(self, value):
         value = value.strip()
-        if nh3.clean(value, tags=set()) != value:
+        if _HTML_TAG_RE.search(value):
             raise serializers.ValidationError("HTML is not allowed.")
         return value
 

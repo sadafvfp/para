@@ -5,7 +5,10 @@ from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
-from para_backend.apps.custom.serializers.fields import to_persian_string
+from para_backend.apps.custom.serializers.fields import (
+    RoundedFloatField,
+    to_persian_string,
+)
 from .base import (
     AirConcentrationSerializer,
     AirDataSerializer,
@@ -39,6 +42,19 @@ class PublicAirConcentrationExcelSerializer(
     _PersianBucketMixin, AirConcentrationSerializer
 ):
     """Excel serializer with concentrations only (used for Air 3-minute & 1-hour exports)."""
+
+
+class PublicSATAConcentrationExcelSerializer(PublicAirConcentrationExcelSerializer):
+    """Excel serializer for SATA 3-minute & 1-hour exports (includes weather/sound/TVOC fields)."""
+
+    pressure = RoundedFloatField(required=False, allow_null=True, label=_("Pressure"))
+    wind_speed = RoundedFloatField(required=False, allow_null=True, label=_("Wind Speed"))
+    wind_direction = RoundedFloatField(
+        required=False, allow_null=True, label=_("Wind Direction")
+    )
+    spl = RoundedFloatField(required=False, allow_null=True, label=_("SPL"))
+    tvoc = RoundedFloatField(required=False, allow_null=True, label=_("TVOC"))
+    flow = RoundedFloatField(required=False, allow_null=True, label=_("Flow"))
 
 
 class PublicAirExcelSerializer(_PersianBucketMixin, AirDataSerializer):

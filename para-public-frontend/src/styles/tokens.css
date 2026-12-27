@@ -1,0 +1,150 @@
+/* Para Payesh Design System Tokens
+ * Preserves legacy para-frontend visual identity (dark charcoal navbar, black footer,
+ * clean light content surfaces, canonical EPA AQI colors) with polished light & dark themes
+ * and full RTL/LTR logical-property support.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --color-bg: #f1f4f8;
+  --color-bg-subtle: #e7ecf3;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8fafc;
+  --color-surface-elevated: #ffffff;
+  --color-border: #dce3ec;
+  --color-border-strong: #c2cddb;
+
+  /* Text */
+  --color-text: #18202c;
+  --color-text-muted: #526071;
+  --color-text-subtle: #6e7d8f;
+
+  /* Brand & Accents (aligned with Para Payesh identity) */
+  --color-chrome-bg: #1e2329;
+  --color-chrome-bg-elevated: #282f37;
+  --color-chrome-border: rgba(255, 255, 255, 0.1);
+  --color-chrome-text: #f3f6fa;
+  --color-chrome-muted: #aeb8c4;
+  --color-footer-bg: #0b0e12;
+
+  --color-primary: #0f766e;
+  --color-primary-hover: #0d625b;
+  --color-primary-soft: rgba(15, 118, 110, 0.12);
+  --color-primary-text: #ffffff;
+
+  --color-accent: #1d4ed8;
+  --color-accent-hover: #1e40af;
+  --color-accent-soft: rgba(29, 78, 216, 0.11);
+
+  --color-excel: #1d6f42;
+  --color-excel-hover: #175a35;
+
+  --color-success: #0f9d63;
+  --color-success-soft: rgba(15, 157, 99, 0.12);
+  --color-warning: #d97706;
+  --color-warning-soft: rgba(217, 119, 6, 0.14);
+  --color-danger: #dc2626;
+  --color-danger-hover: #b91c1c;
+  --color-danger-soft: rgba(220, 38, 38, 0.11);
+
+  --color-focus: rgba(15, 118, 110, 0.32);
+
+  /* Tables */
+  --color-table-head-bg: #eef2f7;
+  --color-table-row-hover: #f5f8fc;
+  --color-table-stripe: #fafbfd;
+  --table-head-height: 44px;
+  --table-row-height: 44px;
+
+  /* DateTimePicker range accents */
+  --pdp-start: #0f766e;
+  --pdp-start-soft: rgba(15, 118, 110, 0.16);
+  --pdp-end: #1d4ed8;
+  --pdp-end-soft: rgba(29, 78, 216, 0.15);
+  --pdp-range-bg: rgba(15, 118, 110, 0.09);
+
+  /* Typography */
+  --font-sans: 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Radii & Shadows */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.07);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.1);
+  --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.16);
+
+  /* Layout */
+  --content-max: 1320px;
+  --content-narrow: 960px;
+  --navbar-height: 66px;
+  --space-page-x: clamp(0.85rem, 2.5vw, 1.75rem);
+  --space-page-y: clamp(1rem, 2.5vw, 1.75rem);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-bg: #0f141b;
+  --color-bg-subtle: #161d27;
+  --color-surface: #18202b;
+  --color-surface-muted: #1d2633;
+  --color-surface-elevated: #212c3b;
+  --color-border: #2a3647;
+  --color-border-strong: #3b4b61;
+
+  --color-text: #eef3f9;
+  --color-text-muted: #a4b2c4;
+  --color-text-subtle: #7f90a6;
+
+  --color-chrome-bg: #11161d;
+  --color-chrome-bg-elevated: #1a222d;
+  --color-chrome-border: rgba(255, 255, 255, 0.08);
+  --color-chrome-text: #f3f6fa;
+  --color-chrome-muted: #98a6b8;
+  --color-footer-bg: #090c10;
+
+  --color-primary: #14b8a6;
+  --color-primary-hover: #0d9488;
+  --color-primary-soft: rgba(20, 184, 166, 0.18);
+  --color-primary-text: #06211e;
+
+  --color-accent: #60a5fa;
+  --color-accent-hover: #3b82f6;
+  --color-accent-soft: rgba(96, 165, 250, 0.16);
+
+  --color-excel: #228750;
+  --color-excel-hover: #1d7344;
+
+  --color-success: #22c55e;
+  --color-success-soft: rgba(34, 197, 94, 0.16);
+  --color-warning: #f59e0b;
+  --color-warning-soft: rgba(245, 158, 11, 0.18);
+  --color-danger: #f87171;
+  --color-danger-hover: #ef4444;
+  --color-danger-soft: rgba(248, 113, 113, 0.16);
+
+  --color-focus: rgba(20, 184, 166, 0.36);
+
+  --color-table-head-bg: #1f2937;
+  --color-table-row-hover: #212d3d;
+  --color-table-stripe: #1a2330;
+
+  --pdp-start: #14b8a6;
+  --pdp-start-soft: rgba(20, 184, 166, 0.22);
+  --pdp-end: #60a5fa;
+  --pdp-end-soft: rgba(96, 165, 250, 0.22);
+  --pdp-range-bg: rgba(20, 184, 166, 0.14);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 18px 46px rgba(0, 0, 0, 0.52);
+}

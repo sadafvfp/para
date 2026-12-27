@@ -1,57 +1,56 @@
 # panel/docker-compose.yml
 # Deploy independently: cd panel && docker compose up -d
-# Bump IMAGE_TAG in .env when this mode has a new release.
+# Bump IMAGE_TAG in this stack's .env when panel apps change (ingestion stays untouched).
+# Ensure `./logs` on the host is writable by UID:GID 1000:1000 (matching Dockerfile.prod APP_UID/APP_GID).
+#
+# Note on Celery workers:
+# - `api-panel` may enqueue `ingestion_cagg` / `aqms` tasks into RabbitMQ, which are consumed
+#   exclusively by the workers in `docker-compose.ingestion.yml`.
+# - Do NOT attach a worker here to `aqms` or a shared `default` queue, or RabbitMQ will mix
+#   tasks across differently versioned stacks. If panel later gets its own async tasks, route
+#   them to a dedicated `panel` queue and add a `worker-panel` service consuming `-Q panel`
+#   with `--pool=threads` or `--pool=prefork` (not `gevent` without `psycogreen`).
 
-x-image: &image api-para:${IMAGE_TAG}
+name: para-panel
 
-x-host-db: &host-db
-  extra_hosts:
-    - "host.docker.internal:host-gateway"
+x-image: &image api-para:${IMAGE_TAG:?IMAGE_TAG is required}
 
 services:
   api-panel:
     image: *image
     container_name: api-panel
-    <<: *host-db
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     command: >
-      gunicorn config.wsgi:application
+      gunicorn para_backend.wsgi:application
       -w 2 -k gthread --threads 4
       --timeout 120 --keep-alive 5 --graceful-timeout 30
+      --access-logfile - --error-logfile -
       -b 0.0.0.0:8000
     environment:
       - DJANGO_SETTINGS_MODULE=para_backend.settings.panel
       - PARA_BACKEND_LOG_DIR=/app/logs
       - PARA_BACKEND_LOG_SERVICE=api_panel
     env_file:
-      - .env
+      - ${ENV_FILE:-.env}
     ports:
-      - "8008:8000"
+      - "${PANEL_BIND_IP:-127.0.0.1}:8008:8000"
     volumes:
       - ./logs:/app/logs
+      # Uncomment if PARA_BACKEND_ENABLE_DJANGO_ADMIN=True and Nginx serves collected static files:
+      # - static-data:/app/public/static
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health/"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     networks:
       - app-shared-network
-    restart: always
+    restart: unless-stopped
+    init: true
     cpus: 0.4
     mem_limit: 512m
-
-  worker-panel:
-    image: *image
-    container_name: worker-panel
-    <<: *host-db
-    command: celery -A config worker -Q panel_login --pool=gevent --concurrency=10 --loglevel=info
-    environment:
-      - DJANGO_SETTINGS_MODULE=config.settings.panel
-      - PARA_BACKEND_LOG_DIR=/app/logs
-      - PARA_BACKEND_LOG_SERVICE=worker_panel
-    env_file:
-      - .env
-    volumes:
-      - ./logs:/app/logs
-    networks:
-      - app-shared-network
-    restart: always
-    cpus: 0.3
-    mem_limit: 384m
 
 networks:
   app-shared-network:

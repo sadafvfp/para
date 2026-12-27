@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}پرسشنامه{% endblock %}</title>
+  <style>
+    /* Optional: self-host Vazirmatn and uncomment
+    @font-face { font-family: "Vazirmatn"; src: url("/static/fonts/Vazirmatn-Regular.woff2") format("woff2"); }
+    */
+    :root {
+      --primary: #1f4e79; --primary-dark: #163a5a; --bg: #f0f3f7;
+      --card: #fff; --border: #d5dbe3; --muted: #6b7785; --danger: #c0392b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: #222; line-height: 1.9;
+      font-family: "Vazirmatn", Tahoma, "Segoe UI", sans-serif; direction: rtl; text-align: right;
+    }
+    .container { max-width: 860px; margin: 32px auto; padding: 0 16px; }
+    /* .page-header {
+      background: var(--primary); color: #fff; padding: 28px 32px;
+      border-radius: 12px 12px 0 0; text-align: center;
+    } */
+    .page-header {
+    direction: ltr; /* fixed order: logo1 left, title center, logo2 right */
+    background: #fff;
+    padding: 20px 40px 15px;
+    /* background: #fff; color: #0e0808; padding: 20px 32px; */
+    border-radius: 12px 12px 0 0;
+
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .page-header h1 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 700;
+    }
+    .description {
+    background: #f8fafc;
+    border-top: 1px solid #e6e9ed;
+    border-bottom: 10px solid #f0f3f7;
+    padding: 24px 45px;
+    color: #333;
+    line-height: 2;
+    }
+    .logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(12px, 4vw, 40px);
+    padding: 20px;
+    }
+
+    .logo img {
+    width: clamp(100px, 22vw, 210px);
+    height: auto;
+    max-height: 140px;
+    object-fit: contain;
+    }
+
+    .logo .title {
+    font-size: clamp(28px, 6vw, 52px);
+    white-space: nowrap;
+    flex-shrink: 0;
+    }
+
+    @media (max-width: 576px) {
+        .logo {
+            gap: 8px;
+            padding: 15px 10px;
+        }
+    
+        .logo img {
+            width: 30vw;
+            max-height: 90px;
+        }
+    
+        .logo .title {
+            font-size: 7vw;
+        }
+    }
+    /*.logo {*/
+    /*width: 120px;*/
+    /*height: 120px;*/
+    /*object-fit: contain;*/
+    /*}*/
+    
+    .section {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 0; margin-bottom: 24px; overflow: hidden;
+    }
+    .section-title {
+      background: #e8eef5; border-bottom: 1px solid var(--border); border-right: 5px solid var(--primary);
+      margin: 0; padding: 12px 20px; font-size: 1.15rem; color: var(--primary-dark);
+    }
+    .section-body { padding: 20px 24px; }
+    .subtitle { font-weight: bold; color: var(--primary); margin: 8px 0 12px; font-size: 1rem; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    .field label.lbl { display: block; font-weight: bold; margin-bottom: 4px; font-size: .95rem; }
+    input[type=text], input[type=email], input[type=number], select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font: inherit; background: #fff; text-align: right;
+    }
+    input[dir=ltr] { text-align: left; }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(31,78,121,.15);
+    }
+    hr.sep { border: 0; border-top: 1px dashed var(--border); margin: 22px 0; }
+
+    .question { margin-bottom: 22px; }
+    .question .q-text { font-weight: bold; margin-bottom: 8px; }
+    .options { display: flex; flex-direction: column; gap: 6px; }
+    .options label {
+      display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+      border: 1px solid var(--border); border-radius: 8px; cursor: pointer; background: #fafbfc;
+    }
+    .options label:hover { background: #eef3f9; }
+    .options input[type=radio] { accent-color: var(--primary); width: 18px; height: 18px; margin: 0; }
+    .options label:has(input:checked) { background: #e3edf8; border-color: var(--primary); }
+    .options ul, .options li { list-style: none; margin: 0; padding: 0; }
+    .options > div > div, .options ul { display: flex; flex-direction: column; gap: 6px; }
+
+    table.devices { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    table.devices th, table.devices td { border: 1px solid var(--border); padding: 8px 12px; }
+    table.devices th { background: var(--primary); color: #fff; }
+    table.devices tr:nth-child(even) td { background: #f7f9fc; }
+    table.devices td.count { width: 180px; }
+
+    .errorlist { list-style: none; margin: 4px 0 0; padding: 0; color: var(--danger); font-size: .85rem; }
+    .alert { background: #fdecea; color: var(--danger); border: 1px solid #f5c6c0; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; }
+    .actions { text-align: center; margin: 28px 0 40px; }
+    button.submit {
+      background: var(--primary); color: #fff; border: 0; padding: 12px 48px;
+      font: inherit; font-size: 1.05rem; border-radius: 8px; cursor: pointer;
+    }
+    button.submit:hover { background: var(--primary-dark); }
+    .question.has-error, .field.has-error {
+    background: #fff5f4; outline: 2px solid var(--danger); outline-offset: 6px; border-radius: 8px;
+    }
+    .has-error input[type=text], .has-error input[type=email], .has-error input[type=number],
+    .has-error select, .has-error textarea { border-color: var(--danger); }
+    tr.has-error td { background: #fff5f4 !important; }
+    [hidden] { display: none !important; }
+    .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 35px;
+    padding: 20px 30px;
+    width: 100%;
+    }
+
+    .page-header .logo {
+        width: 210px;
+        height: auto;
+        max-width: 30%;
+        object-fit: contain;
+    }
+    
+    .page-header h1 {
+        margin: 0;
+        font-size: 48px;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    
+    /* Mobile */
+    @media (max-width: 576px) {
+        .page-header {
+            gap: 8px;
+            padding: 15px 10px;
+        }
+    
+        .page-header .logo {
+            width: 30vw;
+            max-width: 30vw;
+            height: auto;
+        }
+    
+        .page-header h1 {
+            font-size: 7vw;
+        }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">{% block content %}{% endblock %}</div>
+</body>
+</html>

@@ -16,6 +16,7 @@ from ..views import RobotsBlockView
 urlpatterns = [
     *base_urlpatterns,
     path("kwz/", include("para_backend.apps.api_public.urls")),
+    path("survey/", include("para_backend.apps.survey.urls_public")),
     path("auth/csrf/", CsrfTokenView.as_view(), name="auth-csrf"),
     path("auth/me/", AuthSessionView.as_view(), name="auth-me"),
     path("auth/login/", CustomLoginView.as_view(), name="custom_login"),

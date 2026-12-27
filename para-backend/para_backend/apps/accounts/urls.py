@@ -14,6 +14,15 @@ from .views import (
     UserDetailView,
     UserListView,
 )
+from .views_panel import (
+    AuditLogListView,
+    GroupAccessGrantCreateView,
+    GroupAccessGrantDeleteView,
+    GroupAccessView,
+    GroupDetailView,
+    GroupListCreateView,
+    PermissionListView,
+)
 
 urlpatterns = [
     path("register/", RegisterView.as_view(), name="accounts-register"),
@@ -60,4 +69,23 @@ urlpatterns = [
         ResetPasswordView.as_view(),
         name="accounts-reset-password",
     ),
+    path("groups/", GroupListCreateView.as_view(), name="accounts-group-list"),
+    path("groups/<int:pk>/", GroupDetailView.as_view(), name="accounts-group-detail"),
+    path(
+        "groups/<int:pk>/access/",
+        GroupAccessView.as_view(),
+        name="accounts-group-access",
+    ),
+    path(
+        "groups/<int:pk>/access/grants/",
+        GroupAccessGrantCreateView.as_view(),
+        name="accounts-group-access-grant-create",
+    ),
+    path(
+        "groups/<int:pk>/access/grants/<int:grant_id>/",
+        GroupAccessGrantDeleteView.as_view(),
+        name="accounts-group-access-grant-delete",
+    ),
+    path("audit-logs/", AuditLogListView.as_view(), name="accounts-audit-log-list"),
+    path("permissions/", PermissionListView.as_view(), name="accounts-permission-list"),
 ]

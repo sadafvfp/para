@@ -13,7 +13,7 @@ from .models import User
 class UserFilter(django_filters.FilterSet):
     is_active = django_filters.BooleanFilter()
     is_superuser = django_filters.BooleanFilter()
-    group = django_filters.NumberFilter(field_name="groups__id")
+    group = django_filters.NumberFilter(field_name="groups__id", distinct=True)
     all_stations = django_filters.BooleanFilter(method="filter_all_stations")
     category = django_filters.ChoiceFilter(
         choices=DeviceCategory.choices,

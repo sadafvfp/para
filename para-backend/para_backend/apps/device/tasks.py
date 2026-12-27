@@ -249,6 +249,61 @@ def history_data_store(
         raise
 
 
+def _enqueue_aqms_late_batch_hours(device_code: str, start, end) -> None:
+    """
+    Re-enqueue closed hourly buckets in [start, end] for active AQMS-connected
+    air stations when a late historical batch refreshes the hourly CAGG, so
+    AQMS automatically receives updated averages (overwriting stale/missing data).
+    """
+    try:
+        from para_backend.apps.aqms.models import (
+            AQMSDeviceConnection,
+            ConnectionDataSource,
+            EnqueueReason,
+        )
+        from para_backend.apps.aqms.services import AQMSRecoveryService
+        from para_backend.apps.aqms.services.outbound.aggregation_service import (
+            normalize_hour_bucket,
+        )
+
+        latest_closed = AQMSRecoveryService.latest_closed_hour()
+        h_start = normalize_hour_bucket(start)
+        h_end = min(normalize_hour_bucket(end), latest_closed)
+        if h_start > h_end:
+            return
+
+        conns = list(
+            AQMSDeviceConnection.objects.select_related("credential").filter(
+                is_active=True,
+                data_source=ConnectionDataSource.INTERNAL_DB,
+                device__device_type=device_code,
+            )
+        )
+        if not conns:
+            return
+
+        hours = []
+        cur = h_start
+        while cur <= h_end:
+            hours.append(cur)
+            cur += timedelta(hours=1)
+
+        for conn in conns:
+            AQMSRecoveryService.enqueue_hours(
+                conn,
+                hours,
+                reason=EnqueueReason.LATE_BATCH,
+                reset_existing=True,
+            )
+    except Exception:
+        logger.exception(
+            "Failed to enqueue late-batch AQMS hours for %s (%s -> %s)",
+            device_code,
+            start,
+            end,
+        )
+
+
 @shared_task(
     bind=True,
     queue="ingestion_cagg",
@@ -283,6 +338,8 @@ def refresh_continuous_aggregates(self, device_code, start_iso, end_iso):
                 spec.code,
                 include_air_rolling=not did_air_backfill,
             )
+        if spec.code in AIR_AGGREGATE_DEVICE_TYPES:
+            _enqueue_aqms_late_batch_hours(spec.code, start, end)
     except ContinuousAggregateRefreshBusy as exc:
         countdown = _backoff_countdown(self.request.retries, base=30, cap=600)
         logger.warning(
