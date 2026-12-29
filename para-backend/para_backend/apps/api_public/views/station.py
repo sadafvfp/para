@@ -1,7 +1,8 @@
 from functools import cached_property
 
+from django.db.models import Count
 from rest_framework.generics import ListAPIView
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -124,3 +125,34 @@ class AccessibleStationsListAPIView(ListAPIView):
             qs,
             level=HistoricalAccessLevel.HISTORY_READ,
         ).order_by("category", "province", "city", "station_name", "id")
+
+
+class CategoryCountsAPIView(APIView):
+    """
+    Public aggregate count of active (``PRODUCTION``) stations per device category.
+
+    Returns only integer counts (no station names, locations, or readings), so
+    all five monitoring categories can be summarized on the public homepage
+    without exposing restricted station metadata or requiring authentication.
+    """
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, *args, **kwargs):
+        counts = {category.value: 0 for category in DeviceCategory}
+        rows = (
+            Device.objects.filter(status=DeviceStatus.PRODUCTION)
+            .values("category")
+            .annotate(count=Count("id"))
+        )
+        for row in rows:
+            cat = row["category"]
+            if cat in counts:
+                counts[cat] = int(row["count"])
+
+        return Response(
+            {
+                "counts": counts,
+                "total": sum(counts.values()),
+            }
+        )

@@ -39,7 +39,11 @@ from ..views.latest import (
     WaterListAPIView,
     WeatherListAPIView,
 )
-from ..views.station import AccessibleStationsListAPIView, StationListAPIView
+from ..views.station import (
+    AccessibleStationsListAPIView,
+    CategoryCountsAPIView,
+    StationListAPIView,
+)
 
 urlpatterns = [
     # Latest data per category (map + table below map)
@@ -48,6 +52,12 @@ urlpatterns = [
     path("stack/", StackListAPIView.as_view(), name="public-latest-stack"),
     path("weather/", WeatherListAPIView.as_view(), name="public-latest-weather"),
     path("water/", WaterListAPIView.as_view(), name="public-latest-water"),
+    # Public aggregate station counts per device category (homepage KPI strip)
+    path(
+        "stations/counts/",
+        CategoryCountsAPIView.as_view(),
+        name="public-station-counts",
+    ),
     # Authenticated station discovery & single-station page (device info + all granularities)
     path(
         "stations/accessible/",

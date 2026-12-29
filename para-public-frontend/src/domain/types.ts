@@ -82,6 +82,11 @@ export type LatestItem = {
   status: number
 }
 
+export type CategoryCountsResponse = {
+  counts: Record<DeviceCategory, number>
+  total: number
+}
+
 export type StationGranularityReading = {
   granularity: number
   granularity_label: string

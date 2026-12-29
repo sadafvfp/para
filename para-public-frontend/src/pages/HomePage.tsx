@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 
-import { fetchCategoryLatest } from '../api/monitoring'
+import { fetchCategoryCounts } from '../api/monitoring'
 import aqiIcon from '../assets/images/aqi-icon.png'
 import chimneyIcon from '../assets/images/chimney-icon.png'
 import soundPin from '../assets/images/sound.png'
@@ -9,18 +9,19 @@ import wall1 from '../assets/images/wall1.jpg'
 import wall2 from '../assets/images/wall2.png'
 import { useAuth } from '../auth/AuthContext'
 import { IconChevronLeft, IconChevronRight, IconGlobe, IconMapPin } from '../components/ui/Icons'
-import { CATEGORY_CONFIGS } from '../domain/categories'
-import { GRANULARITY, type LatestItem } from '../domain/types'
+import { CATEGORY_CONFIGS, CATEGORY_ORDER } from '../domain/categories'
+import type { CategoryCountsResponse } from '../domain/types'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useI18n } from '../i18n/LanguageContext'
 
 export function HomePage() {
   const { isAuthenticated } = useAuth()
-  const { isRtl, t } = useI18n()
+  const { dir, isRtl, t } = useI18n()
   useDocumentTitle()
 
   const [slideIndex, setSlideIndex] = useState(0)
-  const [airItems, setAirItems] = useState<LatestItem[]>([])
+  const [categoryCounts, setCategoryCounts] = useState<CategoryCountsResponse | null>(null)
+  const [countsFailed, setCountsFailed] = useState(false)
 
   const slides = useMemo(
     () => [
@@ -47,44 +48,23 @@ export function HomePage() {
 
   useEffect(() => {
     let active = true
-    fetchCategoryLatest('air', {
-      granularity: GRANULARITY.TWELVE_HOURS,
-      notifyOnUnauthorized: false,
-    })
-      .then((rows) => {
+    fetchCategoryCounts()
+      .then((res) => {
         if (active) {
-          setAirItems(rows.filter((r) => r.sub_device_type === null))
+          setCategoryCounts(res)
+          setCountsFailed(false)
         }
       })
       .catch(() => {
-        // Silently skip live KPI strip if backend is offline
+        // Silently skip category KPI strip if backend is offline
+        if (active) {
+          setCountsFailed(true)
+        }
       })
     return () => {
       active = false
     }
   }, [])
-
-  const airStats = useMemo(() => {
-    if (airItems.length === 0) return null
-    let clean = 0
-    let unhealthy = 0
-    let sum = 0
-    let countValid = 0
-    for (const item of airItems) {
-      const aqi = Number(item.data?.aqi)
-      if (!Number.isFinite(aqi) || aqi < 0) continue
-      countValid += 1
-      sum += aqi
-      if (aqi <= 100) clean += 1
-      else unhealthy += 1
-    }
-    return {
-      total: airItems.length,
-      clean,
-      unhealthy,
-      avgAqi: countValid > 0 ? Math.round(sum / countValid) : null,
-    }
-  }, [airItems])
 
   const ArrowIcon = isRtl ? IconChevronLeft : IconChevronRight
   const currentSlide = slides[slideIndex]
@@ -135,15 +115,18 @@ export function HomePage() {
   return (
     <div>
       <section className="hero">
-        <img
-          src={currentSlide.image}
-          alt={currentSlide.title}
-          className="hero__bg"
-        />
+        {slides.map((s, idx) => (
+          <img
+            key={s.image}
+            src={s.image}
+            alt={idx === slideIndex ? s.title : ''}
+            aria-hidden={idx !== slideIndex}
+            className={`hero__bg${idx === slideIndex ? ' hero__bg--active' : ''}`}
+          />
+        ))}
         <div className="hero__overlay" />
         <div className="container">
           <div className="hero__content">
-            <span className="hero__eyebrow">{t.brand.companyName}</span>
             <h1 className="hero__title">{currentSlide.title}</h1>
             <p className="hero__subtitle">{currentSlide.subtitle}</p>
             <div className="hero__cta">
@@ -155,11 +138,7 @@ export function HomePage() {
                 <Link to="/my-stations" className="btn btn--outline btn--lg">
                   {t.home.heroCtaStations}
                 </Link>
-              ) : (
-                <Link to="/login" className="btn btn--outline btn--lg">
-                  {t.home.heroCtaLogin}
-                </Link>
-              )}
+              ) : null}
             </div>
           </div>
         </div>
@@ -178,31 +157,26 @@ export function HomePage() {
         </div>
       </section>
 
-      {airStats ? (
+      {!countsFailed ? (
         <div className="container">
-          <div className="kpi-strip" aria-label={t.home.liveSummaryTitle}>
-            <div className="kpi-card">
-              <span className="kpi-card__label">{t.home.liveSummaryActive}</span>
-              <span className="kpi-card__value ltr-num">{airStats.total}</span>
-            </div>
-            <div className="kpi-card">
-              <span className="kpi-card__label">{t.home.liveSummaryClean}</span>
-              <span className="kpi-card__value ltr-num" style={{ color: 'var(--color-success)' }}>
-                {airStats.clean}
-              </span>
-            </div>
-            <div className="kpi-card">
-              <span className="kpi-card__label">{t.home.liveSummaryUnhealthy}</span>
-              <span className="kpi-card__value ltr-num" style={{ color: 'var(--color-warning)' }}>
-                {airStats.unhealthy}
-              </span>
-            </div>
-            <div className="kpi-card">
-              <span className="kpi-card__label">{t.home.liveSummaryAvgAqi}</span>
-              <span className="kpi-card__value ltr-num">
-                {airStats.avgAqi !== null ? airStats.avgAqi : '—'}
-              </span>
-            </div>
+          <div className="kpi-strip" aria-label={t.categoryCounts.sectionLabel}>
+            {CATEGORY_ORDER.map((category) => {
+              const cfg = CATEGORY_CONFIGS[category]
+              const count = categoryCounts ? categoryCounts.counts[category] : null
+              return (
+                <Link
+                  key={category}
+                  to={cfg.routePath}
+                  className="kpi-card"
+                  style={{ '--kpi-accent': cfg.accentColor } as CSSProperties}
+                >
+                  <span className="kpi-card__label">{t.categoryCounts[category]}</span>
+                  <span className="kpi-card__value ltr-num">
+                    {count !== null ? count : '—'}
+                  </span>
+                </Link>
+              )
+            })}
           </div>
         </div>
       ) : null}
@@ -233,7 +207,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="about-band">
+      <section className="about-band" dir={dir}>
         <div className="container">
           <div className="about-band__inner">
             <h2 className="about-band__title">{t.home.aboutTitle}</h2>

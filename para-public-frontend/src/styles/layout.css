@@ -160,13 +160,6 @@
   text-decoration: none;
 }
 
-.navbar__dropdown-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
 .navbar__actions {
   display: flex;
   align-items: center;

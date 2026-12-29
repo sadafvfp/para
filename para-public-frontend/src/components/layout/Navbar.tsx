@@ -121,11 +121,6 @@ export function Navbar() {
                       role="menuitem"
                       className={`navbar__dropdown-item${active ? ' navbar__dropdown-item--active' : ''}`}
                     >
-                      <span
-                        className="navbar__dropdown-dot"
-                        style={{ backgroundColor: cfg.accentColor }}
-                        aria-hidden="true"
-                      />
                       <span>{t.nav[cat]}</span>
                     </Link>
                   )

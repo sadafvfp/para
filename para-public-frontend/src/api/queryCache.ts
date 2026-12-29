@@ -20,6 +20,7 @@ const inflight = new Map<string, Promise<unknown>>()
 
 const TTL_MS = {
   latest: 45 * 1000,
+  categoryCounts: 60 * 1000,
   accessibleStations: 2 * 60 * 1000,
   stationDetail: 45 * 1000,
   historyCompleted: 3 * 60 * 1000,
@@ -106,6 +107,9 @@ export function getCacheKey(method: string, path: string): string | null {
 
 export function getCacheTtlMs(path: string): number | null {
   const normalized = normalizeGetPath(path)
+  if (normalized.startsWith('/kwz/stations/counts')) {
+    return TTL_MS.categoryCounts
+  }
   if (normalized.startsWith('/kwz/stations/accessible')) {
     return TTL_MS.accessibleStations
   }

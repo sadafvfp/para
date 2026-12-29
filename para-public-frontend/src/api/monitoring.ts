@@ -6,6 +6,7 @@ import {
 import {
   GRANULARITY,
   type AccessibleStation,
+  type CategoryCountsResponse,
   type DeviceCategory,
   type GranularityCode,
   type HistoryGranularityKey,
@@ -43,6 +44,15 @@ export async function fetchCategoryLatest(
   return apiRequest<LatestItem[]>(`${config.latestEndpoint}${suffix}`, {
     cache: params.cache ?? 'default',
     notifyOnUnauthorized: params.notifyOnUnauthorized ?? false,
+  })
+}
+
+export async function fetchCategoryCounts(
+  options: { cache?: ApiCachePolicy } = {},
+): Promise<CategoryCountsResponse> {
+  return apiRequest<CategoryCountsResponse>('/kwz/stations/counts/', {
+    cache: options.cache ?? 'default',
+    notifyOnUnauthorized: false,
   })
 }
 

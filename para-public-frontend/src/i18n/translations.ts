@@ -69,7 +69,6 @@ const fa = {
       'رصد دقیق آلاینده‌های دودکش، صوت محیطی، هواشناسی و کیفیت آب با دسترسی امن به داده‌های تاریخی و گزارش اکسل',
     heroCtaAir: 'مشاهده نقشه کیفیت هوا',
     heroCtaStations: 'ایستگاه‌های مجاز من',
-    heroCtaLogin: 'ورود کاربران',
     servicesTitle: 'سامانه‌های پایش پارا',
     servicesSubtitle: 'دسترسی یکپارچه به ایستگاه‌های پایش برخط در ۵ حوزه تخصصی',
     serviceAirDesc:
@@ -83,11 +82,6 @@ const fa = {
     serviceWaterDesc:
       'پایش برخط پارامترهای کیفی آب از جمله pH و دمای آب در ایستگاه‌های مجهز به سنسور.',
     viewSystem: 'ورود به سامانه',
-    liveSummaryTitle: 'وضعیت لحظه‌ای کیفیت هوا',
-    liveSummaryActive: 'ایستگاه فعال',
-    liveSummaryClean: 'پاک و قابل قبول',
-    liveSummaryUnhealthy: 'ناسالم و حساس',
-    liveSummaryAvgAqi: 'میانگین AQI',
     aboutTitle: 'درباره ما',
     aboutText1:
       'شرکت پردازش افزار رایانه امین (پارا)، عضو پارک علم و فناوری دانشگاه تهران، با هدف توسعه و تولید سامانه‌های نرم‌افزاری مانیتورینگ و پایش محیطی تأسیس شده است.',
@@ -144,6 +138,14 @@ const fa = {
     weather: { title: 'ایستگاه‌های هواشناسی', short: 'هواشناسی' },
     stack: { title: 'پایش دودکش‌های صنعتی', short: 'دودکش' },
     water: { title: 'پایش کیفیت آب', short: 'آب' },
+  },
+  categoryCounts: {
+    sectionLabel: 'تعداد ایستگاه‌های فعال به تفکیک سامانه',
+    air: 'ایستگاه‌های پایش هوا',
+    sound: 'ایستگاه‌های پایش صوت',
+    weather: 'ایستگاه‌های هواشناسی',
+    stack: 'ایستگاه‌های پایش دودکش',
+    water: 'ایستگاه‌های کیفیت آب',
   },
   granularities: {
     online: 'آنلاین (۳ دقیقه)',
@@ -463,7 +465,6 @@ const en: { [K in keyof TranslationTree]: { [P in keyof TranslationTree[K]]: unk
       'Reliable monitoring for industrial stacks, urban noise, weather stations, and water quality with secure historical analysis and Excel exports.',
     heroCtaAir: 'Explore Air Quality Map',
     heroCtaStations: 'My Authorized Stations',
-    heroCtaLogin: 'User Sign In',
     servicesTitle: 'Monitoring Systems',
     servicesSubtitle: 'Unified access to environmental telemetry across five specialized domains',
     serviceAirDesc:
@@ -477,11 +478,6 @@ const en: { [K in keyof TranslationTree]: { [P in keyof TranslationTree[K]]: unk
     serviceWaterDesc:
       'Track real-time water quality telemetry including pH levels and water temperature.',
     viewSystem: 'Open System',
-    liveSummaryTitle: 'Live Air Quality Overview',
-    liveSummaryActive: 'Active Stations',
-    liveSummaryClean: 'Good & Moderate',
-    liveSummaryUnhealthy: 'Sensitive & Unhealthy',
-    liveSummaryAvgAqi: 'Average AQI',
     aboutTitle: 'About Para Payesh',
     aboutText1:
       'Pardazesh Afzar Rayaneh Amin (Para), a member of the University of Tehran Science & Technology Park, specializes in designing and building environmental monitoring and telemetry platforms.',
@@ -538,6 +534,14 @@ const en: { [K in keyof TranslationTree]: { [P in keyof TranslationTree[K]]: unk
     weather: { title: 'Weather Monitoring', short: 'Weather' },
     stack: { title: 'Industrial Stack Monitoring', short: 'Stacks' },
     water: { title: 'Water Quality Monitoring', short: 'Water' },
+  },
+  categoryCounts: {
+    sectionLabel: 'Active stations by monitoring category',
+    air: 'Air Quality Stations',
+    sound: 'Sound Stations',
+    weather: 'Weather Stations',
+    stack: 'Stack Stations',
+    water: 'Water Stations',
   },
   granularities: {
     online: 'Online (3 min)',

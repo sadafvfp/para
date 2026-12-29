@@ -270,6 +270,44 @@ class TestLatestMapAccessAndDisplayTimestamps(TestCase):
         assert resp.data["sub_devices"][0]["device_type"] == SubDeviceType.KIT
         assert resp.data["sub_devices"][0]["readings"][0]["data"]["voc"] == 1.4
 
+    def test_public_station_category_counts_endpoint(self):
+        # Create production stations across categories plus TEST/DEACTIVATED and a SubDevice
+        air_1 = _make_station(9401, device_type=DeviceType.SAPA, station_name="CountAir1")
+        _make_station(9402, device_type=DeviceType.OSPM, station_name="CountAir2")
+        _make_station(9403, device_type=DeviceType.OSPL, station_name="CountSound1")
+        _make_station(9404, device_type=DeviceType.OPSGA, station_name="CountStack1")
+        _make_station(9405, device_type=DeviceType.SATA2, station_name="CountWeather1")
+        # Intentionally 0 production water stations to verify zero-count key is still returned
+
+        # Non-production devices and sub-devices must NOT be counted
+        Device.objects.create(
+            device_type=DeviceType.SAPA,
+            device_id=9491,
+            status=DeviceStatus.TEST,
+        )
+        Device.objects.create(
+            device_type=DeviceType.PHMETER,
+            device_id=9492,
+            status=DeviceStatus.DEACTIVATED,
+        )
+        SubDevice.objects.create(
+            device_type=SubDeviceType.KIT,
+            parent=air_1,
+            status=DeviceStatus.PRODUCTION,
+        )
+
+        anon = APIClient()
+        resp = anon.get("/kwz/stations/counts/")
+        assert resp.status_code == 200
+        assert resp.data["counts"] == {
+            "air": 2,
+            "sound": 1,
+            "stack": 1,
+            "weather": 1,
+            "water": 0,
+        }
+        assert resp.data["total"] == 5
+
 
 @pytest.mark.django_db(transaction=True)
 @override_settings(ROOT_URLCONF="para_backend.urls.api")
